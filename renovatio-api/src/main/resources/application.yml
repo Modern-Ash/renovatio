@@ -8,6 +8,10 @@ spring:
     driver-class-name: org.sqlite.JDBC
     username:
     password:
+    hikari:
+      # SQLite permits one writer at a time. Share one connection across API
+      # requests and background analysis to avoid competing write transactions.
+      maximum-pool-size: 1
   servlet:
     multipart:
       max-file-size: 50MB
