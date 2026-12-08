@@ -973,6 +973,7 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected markDomainChanged(model: DomainModel): void {
+        if (this.relationDecisionBusy) { this.domainNotice = 'Wait for the relation decision before editing the Domain Model.'; this.update(); return; }
         this.domainDraft = model;
         this.domainState = model.nodes.length || model.relations.length || model.invariants.length ? 'ready' : 'empty';
         this.domainDirty = true;
@@ -1118,7 +1119,7 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected async saveDomainModel(): Promise<void> {
-        if (!this.domain || !this.domainDraft || !this.domainDirty || this.domainState === 'saving') return;
+        if (!this.domain || !this.domainDraft || !this.domainDirty || this.domainState === 'saving' || this.relationDecisionBusy) return;
         this.domainState = 'saving';
         this.domainNotice = 'Saving domain revision…';
         this.update();
@@ -1221,13 +1222,16 @@ export class RenovatioShellWidget extends ReactWidget {
             || (suggestion.status !== 'pending' && !(suggestion.status === 'stale' && action === 'rejected'))) return;
         if (action === 'edited' && (this.relationReviewId !== suggestion.id || !this.relationReviewDraft)) return;
         this.relationDecisionBusy = true;
+        const projectId = this.selectedProject;
+        this.domainNotice = 'Recording relation decision…';
         this.update();
         try {
-            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(this.selectedProject)}/workbench/domain-model/suggestions/${encodeURIComponent(suggestion.id)}`, {
+            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(projectId)}/workbench/domain-model/suggestions/${encodeURIComponent(suggestion.id)}`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, expectedRevision: this.domain.revision,
                     editedRelation: action === 'edited' ? this.relationReviewDraft : null })
             });
+            if (this.selectedProject !== projectId) return;
             if (response.status === 409) {
                 this.domainState = 'conflict'; this.domainNotice = 'The source or DomainModel changed. Reload before reviewing this relation.'; return;
             }
@@ -1386,14 +1390,20 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected async loadSourceExcerpt(path: string, line: number): Promise<void> {
+        const projectId = this.selectedProject;
         try {
             const params = new URLSearchParams({ path, line: String(line) });
-            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(this.selectedProject)}/workbench/source-explorer/excerpt?${params}`);
-            if (this.selectedSourceLine !== line || this.sourceExplorer?.files.find(file => file.id === this.selectedSourceFileId)?.path !== path) return;
+            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(projectId)}/workbench/source-explorer/excerpt?${params}`);
+            if (this.selectedProject !== projectId || this.selectedSourceLine !== line
+                || this.sourceExplorer?.files.find(file => file.id === this.selectedSourceFileId)?.path !== path) return;
             if (response.status === 401 || response.status === 403) this.sourceExcerptState = 'permission-denied';
             else if (!response.ok) this.sourceExcerptState = 'error';
-            else { this.sourceExcerpt = await response.json() as SourceExcerpt; this.sourceExcerptState = 'ready'; }
-        } catch { this.sourceExcerptState = 'error'; }
+            else {
+                const excerpt = await response.json() as SourceExcerpt;
+                if (this.selectedProject !== projectId) return;
+                this.sourceExcerpt = excerpt; this.sourceExcerptState = 'ready';
+            }
+        } catch { if (this.selectedProject === projectId) this.sourceExcerptState = 'error'; }
         this.update();
     }
 
@@ -1540,6 +1550,9 @@ export class RenovatioShellWidget extends ReactWidget {
     protected selectProject(project: string): void {
         this.selectedProject = project;
         this.selectedSourceFileId = null;
+        this.selectedSourceLine = null;
+        this.sourceExcerpt = undefined;
+        this.sourceExcerptState = 'idle';
         this.domain = undefined;
         this.domainDraft = undefined;
         this.domainDirty = false;
