@@ -17,12 +17,12 @@ Esta ejecución mide la viabilidad operativa en esta máquina y configuración. 
 
 ## Ejecución
 
-Ollama 0.35.0, Python 3.14.4, AMD Ryzen 7 8845HS (16 CPU lógicos), RTX 4060 Laptop (8188 MiB, cerca de 1299 MiB libres). Se usó una instancia Ollama aislada en `127.0.0.1:14567`, con CPU forzada (`CUDA_VISIBLE_DEVICES=-1`, `OLLAMA_NUM_GPU=0`) y el mismo prompt, corpus, temperatura 0, límite de 320 tokens y timeout de 35 s para ambos modelos. La GPU se excluyó para evitar que la memoria disponible favoreciera a un modelo; por ello la conclusión de latencia corresponde a CPU.
+Ollama 0.35.0, Python 3.14.4, PyYAML 6.0.3, jsonschema 4.26.0, AMD Ryzen 7 8845HS (16 CPU lógicos), RTX 4060 Laptop (8188 MiB, cerca de 1299 MiB libres). Se usó una instancia Ollama aislada en `127.0.0.1:14567`, con CPU forzada (`CUDA_VISIBLE_DEVICES=-1`, `OLLAMA_NUM_GPU=0`) y el mismo prompt, corpus, temperatura 0, límite de 320 tokens y timeout de 35 s para ambos modelos. La GPU se excluyó para evitar que la memoria disponible favoreciera a un modelo; por ello la conclusión de latencia corresponde a CPU.
 
 Modelos locales identificados por digest completo en el manifiesto. Referencias de distribución: [XMAiNframe en Hugging Face](https://huggingface.co/Fsoft-AIC/XMAiNframe-instruct-7b) y [Qwen COBOL en Ollama](https://ollama.com/sammcj/qwen2.5-cobol-coder-7b-instruct).
 
 ```bash
-python3 -m pip install PyYAML jsonschema
+python3 -m pip install -r renovatio-llm/evaluation/requirements.txt
 python3 renovatio-llm/scripts/evaluate_domain_relations.py \
   xmainframe-7b:q4_k_m sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k \
   --endpoint http://127.0.0.1:14567/api/chat \
