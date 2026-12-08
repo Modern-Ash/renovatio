@@ -182,19 +182,21 @@ public class WorkbenchProjectController {
         return ResponseEntity.ok(shadowImpact.summary(projectId));
     }
     @GetMapping("/source-explorer") public ResponseEntity<WorkbenchSourceExplorerDto> sourceExplorer(@PathVariable String projectId, @RequestHeader(value = "X-Role", required = false) String role) throws Exception {
-        if (!canView(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(sourceExplorer.summary(projectId));
     }
     @GetMapping("/domain-model") public ResponseEntity<WorkbenchDomainModelDto> domainModel(@PathVariable String projectId, @RequestHeader(value = "X-Role", required = false) String role) {
-        if (!canView(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        return ResponseEntity.ok(domainModels.read(projectId));
+        if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return ResponseEntity.ok().header("X-Can-Modify-Domain-Model", Boolean.toString(canModify(role)))
+                .header("Access-Control-Expose-Headers", "X-Can-Modify-Domain-Model")
+                .body(domainModels.read(projectId));
     }
     @PutMapping("/domain-model") public ResponseEntity<WorkbenchDomainModelDto> saveDomainModel(@PathVariable String projectId, @RequestBody WorkbenchDomainModelDto.SaveRequest body, @RequestHeader(value = "X-Role", required = false) String role) {
         if (!canModify(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(domainModels.save(projectId, body.expectedRevision(), body.model()));
     }
     @GetMapping("/domain-model/versions") public ResponseEntity<List<WorkbenchDomainModelDto.Version>> domainModelVersions(@PathVariable String projectId, @RequestHeader(value = "X-Role", required = false) String role) {
-        if (!canView(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(domainModels.versions(projectId));
     }
     @PostMapping("/domain-model/versions/{revision}:restore") public ResponseEntity<WorkbenchDomainModelDto> restoreDomainModel(@PathVariable String projectId, @PathVariable long revision, @RequestBody WorkbenchDomainModelDto.RestoreRequest body, @RequestHeader(value = "X-Role", required = false) String role) {
@@ -202,7 +204,7 @@ public class WorkbenchProjectController {
         return ResponseEntity.ok(domainModels.restore(projectId, revision, body.expectedRevision()));
     }
     @GetMapping("/domain-model/compare") public ResponseEntity<WorkbenchDomainModelDto.Comparison> compareDomainModels(@PathVariable String projectId, @RequestParam long from, @RequestParam long to, @RequestHeader(value = "X-Role", required = false) String role) {
-        if (!canView(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(domainModels.compare(projectId, from, to));
     }
     @PostMapping("/domain-model/suggestions/{suggestionId}") public ResponseEntity<WorkbenchDomainModelDto> decideDomainSuggestion(@PathVariable String projectId, @PathVariable String suggestionId, @RequestBody WorkbenchDomainModelDto.SuggestionRequest body, @RequestHeader(value = "X-Role", required = false) String role) {
@@ -211,6 +213,7 @@ public class WorkbenchProjectController {
     }
     private Path root(String id) { return projects.getProject(id).map(p -> Path.of(p.getWorkspacePath()).toAbsolutePath().normalize()).orElseThrow(() -> new IllegalArgumentException("Project not found")); }
     private boolean canView(String role) { return devNoAuthEnabled || access.canView(AccessRole.fromString(role)); }
+    private boolean canViewDomain(String role) { return canView(role) || AccessRole.fromString(role) == AccessRole.VIEWER; }
     private boolean canModify(String role) { return devNoAuthEnabled ? devWriteEnabled : access.canModify(AccessRole.fromString(role)); }
     private String actor(String role) {
         AccessRole resolved = AccessRole.fromString(role);

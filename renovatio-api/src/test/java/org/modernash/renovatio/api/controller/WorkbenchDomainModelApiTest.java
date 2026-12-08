@@ -53,9 +53,12 @@ class WorkbenchDomainModelApiTest {
         String path = "/api/projects/" + projectId + "/workbench/domain-model";
         mvc.perform(get(path).header("X-Role", "ADMIN"))
                 .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Can-Modify-Domain-Model", "true"))
                 .andExpect(jsonPath("$.revision").value(0))
                 .andExpect(jsonPath("$.model.nodes").isEmpty());
-        mvc.perform(get(path).header("X-Role", "VIEWER")).andExpect(status().isForbidden());
+        mvc.perform(get(path).header("X-Role", "VIEWER"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Can-Modify-Domain-Model", "false"));
 
         DomainModel model = new DomainModel("1", projectId, List.of(), List.of(), List.of());
         String request = json.writeValueAsString(Map.of("expectedRevision", 0, "model", model));

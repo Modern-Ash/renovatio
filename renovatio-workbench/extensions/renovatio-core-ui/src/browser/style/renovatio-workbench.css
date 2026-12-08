@@ -818,6 +818,34 @@
     gap: 6px;
 }
 
+.renovatio-relation-proposal {
+    border: 1px solid rgba(245, 197, 66, 0.3);
+    border-radius: 6px;
+    background: rgba(245, 197, 66, 0.045);
+    padding: 10px;
+}
+
+.renovatio-relation-proposal-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.renovatio-relation-proposal-heading span {
+    color: var(--renovatio-muted);
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+}
+
+.renovatio-relation-proposal p,
+.renovatio-relation-proposal small { margin: 0; }
+
+.renovatio-relation-correction { display: grid; gap: 7px; }
+.renovatio-relation-correction label { display: grid; gap: 3px; }
+.renovatio-source-location { border-left: 3px solid #f5c542; padding: 6px 9px; }
+
 .renovatio-domain-class-storage {
     border-bottom: 1px solid rgba(238, 248, 245, 0.12);
     color: var(--renovatio-muted);
