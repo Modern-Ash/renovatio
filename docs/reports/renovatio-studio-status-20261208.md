@@ -27,3 +27,7 @@ La inspección de browser UI no estuvo disponible en esta sesión porque el host
 ## Para comprobar Studio en vivo
 
 Construir y arrancar la versión mergeada del Workbench con Node 24.20.0 y las dependencias nativas requeridas, y levantar el API en `:8080` con un proyecto de prueba. Las propuestas reales requieren un envelope previamente promovido y la configuración de proyecto descrita en [el contrato del productor](../specs/domain-relation-analysis-producer.md). No habilitar XMAiNframe ni Qwen COBOL por defecto hasta que superen el gate en el hardware objetivo y se midan decisiones humanas.
+
+## Actualización: instancia nueva y grabación
+
+Se levantó el build mergeado y una API aislada en `127.0.0.1:32123` y `127.0.0.1:18080` para un proyecto COBOL pequeño. El análisis y Domain Model funcionaron con datos reales del parser; ver [película y condiciones de reproducción](renovatio-studio-live-tour-20261208.md). La instancia antigua en `:3000` no fue reemplazada.
