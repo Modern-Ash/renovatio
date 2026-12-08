@@ -4,6 +4,9 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+    hikari:
+      # Concurrent revision-conflict tests use H2, which supports multiple writers.
+      maximum-pool-size: 10
   jpa:
     hibernate:
       ddl-auto: create-drop
