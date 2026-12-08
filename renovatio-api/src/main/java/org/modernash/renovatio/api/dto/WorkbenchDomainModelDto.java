@@ -11,7 +11,7 @@ public record WorkbenchDomainModelDto(long revision, String canonicalHash, Local
     public record Diagnostic(String severity, String code, String targetId, String message) { }
     public record Suggestion(String id, String targetType, String targetId, String name,
                              String status, Long decidedRevision, LocalDateTime decidedAt) { }
-    public record RelationSuggestion(String id, String fromNodeId, String toNodeId, String evidenceField,
+    public record RelationSuggestion(String id, String fromNodeId, String toNodeId, String evidenceField, String cardinality,
                                      String rationale, double confidence, List<SourceSpan> sourceSpans,
                                      String sourceHash, String promptId, String schemaHash,
                                      String model, String modelRevision, String status,

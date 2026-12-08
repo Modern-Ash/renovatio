@@ -4,7 +4,7 @@ Issues: #315 and #316. The first consumer is the future versioned Domain Model d
 
 ## Inputs and trust boundary
 
-`DomainRelationSuggestionAdapter` accepts a prepared `cobol.domain.entities.v1` request, a model response, and `DomainRelationEvidence` built by the deterministic extractor. The evidence supplies the source SHA-256, a relative source path and line range for every input FD and MOVE, plus the existing Domain node ID for each FD. The model does not supply any of those coordinates or node IDs.
+`DomainRelationSuggestionAdapter` accepts a prepared `cobol.domain.entities.v1` request, a model response, and `DomainRelationEvidence` built by the deterministic extractor. The evidence supplies a source SHA-256, a relative source path and line range for every input FD and MOVE, plus the existing Domain node ID for each FD. For persisted review proposals, the source SHA-256 is the hash of sorted `relativePath:sha256(fileBytes)\n` entries over distinct referenced files, checked again by the API at queue and decision time. The model does not supply any of those coordinates or node IDs.
 
 The production entry point `adaptCommitted` accepts only a valid-hash, committed, model-success cache envelope whose request identity and schema hash match the prepared request. Candidate evaluation can call `adapt` directly; both paths validate the catalog JSON schema and the grounded relation rules.
 

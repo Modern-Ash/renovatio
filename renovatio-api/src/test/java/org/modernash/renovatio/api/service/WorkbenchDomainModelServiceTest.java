@@ -11,6 +11,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.SuggestionRequest;
 import org.modernash.renovatio.api.entity.ProjectEntity;
 import org.modernash.renovatio.api.repository.DomainSuggestionDecisionRepository;
@@ -153,6 +157,7 @@ class WorkbenchDomainModelServiceTest {
         assertThat(queued.model().relations()).isEmpty();
         assertThat(queued.relationSuggestions()).extracting(value -> value.status()).containsExactly("pending");
         assertThat(queued.relationSuggestions().get(0).sourceSpans().get(0).sourceRef()).isEqualTo("CARD.cbl:1");
+        assertThat(queued.relationSuggestions().get(0).cardinality()).isEqualTo("MANY_TO_ONE");
 
         var accepted = service.decide(projectId, proposal.id(), new SuggestionRequest("accepted", 1, null, null));
         assertThat(accepted.revision()).isEqualTo(2);
@@ -185,6 +190,18 @@ class WorkbenchDomainModelServiceTest {
     }
 
     @Test
+    void proposalAlreadyStaleBeforeQueueingIsRejected() throws IOException {
+        Files.writeString(workspace.resolve("CARD.cbl"), "ORIGINAL");
+        service.save(projectId, 0, model(node("xref", "Card Xref", Origin.DETERMINISTIC),
+                node("account", "Account", Origin.DETERMINISTIC)));
+        Proposal proposal = relationProposal();
+        Files.writeString(workspace.resolve("CARD.cbl"), "CHANGED BEFORE QUEUE");
+        assertThatThrownBy(() -> service.queueRelationProposal(projectId, 1, proposal))
+                .isInstanceOf(WorkbenchDomainModelService.ValidationException.class);
+        assertThat(service.read(projectId).relationSuggestions()).isEmpty();
+    }
+
+    @Test
     void correctionPreservesEvidenceDirectionAndRejectsConcurrentRevision() throws IOException {
         Files.writeString(workspace.resolve("CARD.cbl"), "MOVE XREF-ACCT-ID TO FD-ACCT-ID");
         service.save(projectId, 0, model(node("xref", "Card Xref", Origin.DETERMINISTIC),
@@ -207,11 +224,18 @@ class WorkbenchDomainModelServiceTest {
         assertThat(decided.relationSuggestions()).extracting(value -> value.status()).containsExactly("edited");
     }
 
-    private Proposal relationProposal() {
+    private Proposal relationProposal() throws IOException {
+        String fileHash = sha256(Files.readAllBytes(workspace.resolve("CARD.cbl")));
+        String sourceHash = sha256(("CARD.cbl:" + fileHash + "\n").getBytes(StandardCharsets.UTF_8));
         return new Proposal("suggestion:relation:" + "1".repeat(24), "xref", "account", "XREF-ACCT-ID",
                 "MANY_TO_ONE", 0.9, "Card to account lookup",
-                List.of(new SourceSpan("CARD.cbl", 1, 1)), "a".repeat(64), "cobol.domain.entities.v1",
+                List.of(new SourceSpan("CARD.cbl", 1, 1)), sourceHash, "cobol.domain.entities.v1",
                 "b".repeat(64), "xmainframe-7b:q4_k_m", "dd011942ce8d");
+    }
+
+    private String sha256(byte[] value) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value)); }
+        catch (NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }
 
     private DomainModel model(DomainNode... nodes) {

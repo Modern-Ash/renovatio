@@ -93,6 +93,9 @@ public class WorkbenchDomainModelService {
                 || hasPair(model, proposal.fromNodeId(), proposal.toNodeId()))
             throw validation("INVALID_RELATION_TARGET", proposal.id(), "Relation endpoints must be distinct existing nodes without an existing directed relation");
         String fingerprint = sourceFingerprint(projectId, proposal.sourceSpans());
+        if (!fingerprint.equals(proposal.sourceHash()))
+            throw validation("STALE_RELATION_EVIDENCE", proposal.id(),
+                    "COBOL source no longer matches the evidence used to produce the proposal");
         String serialized;
         try { serialized = json.writeValueAsString(proposal); }
         catch (JsonProcessingException error) { throw new IllegalStateException("Unable to serialize relation proposal", error); }
@@ -330,7 +333,7 @@ public class WorkbenchDomainModelService {
         String status = decision == null ? "pending" : decision.getAction();
         if (decision == null && !isCurrentSource(projectId, stored, proposal)) status = "stale";
         return new RelationSuggestion(proposal.id(), proposal.fromNodeId(), proposal.toNodeId(),
-                proposal.evidenceField(), proposal.rationale(), proposal.confidence(), proposal.sourceSpans(),
+                proposal.evidenceField(), proposal.cardinality(), proposal.rationale(), proposal.confidence(), proposal.sourceSpans(),
                 proposal.sourceHash(), proposal.promptId(), proposal.schemaHash(), proposal.model(),
                 proposal.modelRevision(), status, decision == null ? null : decision.getModelRevision(),
                 decision == null ? null : decision.getDecidedAt());
