@@ -66,7 +66,6 @@ public class WorkbenchDomainModelService {
         this.json = json;
     }
 
-    @Transactional(readOnly = true)
     public WorkbenchDomainModelDto read(String projectId) {
         requireProject(projectId);
         return view(projectId, latest(projectId));

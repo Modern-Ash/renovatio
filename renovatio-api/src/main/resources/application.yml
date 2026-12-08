@@ -17,6 +17,9 @@ spring:
       max-file-size: 50MB
       max-request-size: 200MB
   jpa:
+    # Release the SQLite connection when each repository transaction finishes.
+    # Studio endpoints continue with filesystem/CPU work after reading project state.
+    open-in-view: false
     hibernate:
       # SQLite is provisioned through H2ToSqliteMigrator; the runtime must not
       # mutate (or infer a differently-cased view of) that imported schema.

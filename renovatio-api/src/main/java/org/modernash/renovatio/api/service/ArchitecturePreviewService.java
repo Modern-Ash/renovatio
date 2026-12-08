@@ -9,7 +9,6 @@ import org.modernash.renovatio.profile.MigrationProfiles;
 import org.modernash.renovatio.shared.domain.Workspace;
 import org.modernash.renovatio.shared.nql.NqlQuery;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ArchitecturePreviewService {
@@ -24,7 +23,6 @@ public class ArchitecturePreviewService {
         this.decisions = decisions;
     }
 
-    @Transactional(readOnly = true)
     public ArchitecturePreviewDto preview(String projectId, MigrationProfile.ArchitectureStyle style,
                                           MigrationProfile.ModuleGrouping moduleGrouping) {
         ProjectEntity project = projects.findById(projectId)
