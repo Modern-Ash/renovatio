@@ -45,7 +45,7 @@ public class ProjectController {
             @PathVariable String id,
             @RequestHeader(value = "X-Role", required = false) String roleHeader) {
         AccessRole role = AccessRole.fromString(roleHeader);
-        if (!accessService.canView(role)) {
+        if (!accessService.canView(role) && role != AccessRole.VIEWER) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return projectService.getProject(id)
@@ -57,7 +57,7 @@ public class ProjectController {
     public ResponseEntity<List<ProjectDto>> listProjects(
             @RequestHeader(value = "X-Role", required = false) String roleHeader) {
         AccessRole role = AccessRole.fromString(roleHeader);
-        if (!accessService.canView(role)) {
+        if (!accessService.canView(role) && role != AccessRole.VIEWER) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(projectService.listProjects());

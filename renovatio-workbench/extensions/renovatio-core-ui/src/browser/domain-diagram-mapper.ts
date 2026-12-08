@@ -7,6 +7,12 @@ export interface DomainDiagramSuggestion {
     status: string;
 }
 
+export interface DomainRelationDiagramSuggestion {
+    fromNodeId: string;
+    toNodeId: string;
+    status: string;
+}
+
 /**
  * Maps the real DomainModel (nodes/relations, business-domain shaped) to the
  * canvas-agnostic DiagramModel view-model. This is the only place that
@@ -19,13 +25,18 @@ export interface DomainDiagramSuggestion {
 export function domainModelToDiagram(
     model: DomainModel,
     layout: Readonly<Record<string, { x: number; y: number }>> = {},
-    suggestions: readonly DomainDiagramSuggestion[] = []
+    suggestions: readonly DomainDiagramSuggestion[] = [],
+    relationSuggestions: readonly DomainRelationDiagramSuggestion[] = []
 ): DiagramModel {
     const excluded = new Map((model.excludedNodeIds ?? []).map(value => [value.id, value.reason]));
     const pendingSuggestionCounts = new Map<string, number>();
     suggestions
         .filter(suggestion => suggestion.targetType === 'node' && suggestion.status === 'pending')
         .forEach(suggestion => pendingSuggestionCounts.set(suggestion.targetId, (pendingSuggestionCounts.get(suggestion.targetId) ?? 0) + 1));
+    relationSuggestions.filter(suggestion => suggestion.status === 'pending').forEach(suggestion => {
+        for (const id of new Set([suggestion.fromNodeId, suggestion.toNodeId]))
+            pendingSuggestionCounts.set(id, (pendingSuggestionCounts.get(id) ?? 0) + 1);
+    });
     const nodes: DiagramNodeVM[] = model.nodes.map(node => ({
         id: node.id,
         kind: node.kind,

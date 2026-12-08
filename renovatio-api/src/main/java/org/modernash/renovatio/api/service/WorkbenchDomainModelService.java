@@ -2,6 +2,12 @@ package org.modernash.renovatio.api.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -9,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.HexFormat;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto;
@@ -16,11 +23,14 @@ import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.Change;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.Comparison;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.Diagnostic;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.Suggestion;
+import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.RelationSuggestion;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.SuggestionRequest;
 import org.modernash.renovatio.api.dto.WorkbenchDomainModelDto.Version;
 import org.modernash.renovatio.api.entity.DomainSuggestionDecisionEntity;
+import org.modernash.renovatio.api.entity.DomainRelationProposalEntity;
 import org.modernash.renovatio.api.entity.ProjectDomainModelVersionEntity;
 import org.modernash.renovatio.api.repository.DomainSuggestionDecisionRepository;
+import org.modernash.renovatio.api.repository.DomainRelationProposalRepository;
 import org.modernash.renovatio.api.repository.ProjectDomainModelVersionRepository;
 import org.modernash.renovatio.api.repository.ProjectRepository;
 import org.modernash.renovatio.domain.model.DomainModel;
@@ -28,6 +38,10 @@ import org.modernash.renovatio.domain.model.DomainModel.BusinessInvariant;
 import org.modernash.renovatio.domain.model.DomainModel.DomainNode;
 import org.modernash.renovatio.domain.model.DomainModel.DomainRelation;
 import org.modernash.renovatio.domain.model.DomainModel.Origin;
+import org.modernash.renovatio.domain.model.DomainModel.Cardinality;
+import org.modernash.renovatio.domain.model.DomainModel.RelationKind;
+import org.modernash.renovatio.llm.domain.DomainRelationSuggestionAdapter.Proposal;
+import org.modernash.renovatio.llm.domain.DomainRelationEvidence.SourceSpan;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,15 +51,18 @@ public class WorkbenchDomainModelService {
     private final ProjectRepository projects;
     private final ProjectDomainModelVersionRepository versions;
     private final DomainSuggestionDecisionRepository decisions;
+    private final DomainRelationProposalRepository relationProposals;
     private final ObjectMapper json;
 
     public WorkbenchDomainModelService(ProjectRepository projects,
                                        ProjectDomainModelVersionRepository versions,
                                        DomainSuggestionDecisionRepository decisions,
+                                       DomainRelationProposalRepository relationProposals,
                                        ObjectMapper json) {
         this.projects = projects;
         this.versions = versions;
         this.decisions = decisions;
+        this.relationProposals = relationProposals;
         this.json = json;
     }
 
@@ -59,6 +76,38 @@ public class WorkbenchDomainModelService {
     public WorkbenchDomainModelDto save(String projectId, long expectedRevision, DomainModel candidate) {
         requireProject(projectId);
         return saveInternal(projectId, expectedRevision, candidate);
+    }
+
+    /** Internal ingestion seam for a validated, committed LLM proposal; never exposed as a browser write. */
+    @Transactional
+    public WorkbenchDomainModelDto queueRelationProposal(String projectId, long expectedRevision, Proposal proposal) {
+        requireProject(projectId);
+        if (proposal == null || !proposal.id().startsWith("suggestion:relation:")
+                || proposal.fromNodeId().equals(proposal.toNodeId()) || proposal.sourceSpans().isEmpty())
+            throw validation("INVALID_RELATION_PROPOSAL", projectId, "Proposal is incomplete");
+        ProjectDomainModelVersionEntity current = latest(projectId);
+        long revision = current == null ? 0 : current.getRevision();
+        if (revision != expectedRevision) throw new RevisionConflictException(revision);
+        DomainModel model = current == null ? empty(projectId) : deserialize(current);
+        if (!hasNode(model, proposal.fromNodeId()) || !hasNode(model, proposal.toNodeId())
+                || hasPair(model, proposal.fromNodeId(), proposal.toNodeId()))
+            throw validation("INVALID_RELATION_TARGET", proposal.id(), "Relation endpoints must be distinct existing nodes without an existing directed relation");
+        String fingerprint = sourceFingerprint(projectId, proposal.sourceSpans());
+        if (!fingerprint.equals(proposal.sourceHash()))
+            throw validation("STALE_RELATION_EVIDENCE", proposal.id(),
+                    "COBOL source no longer matches the evidence used to produce the proposal");
+        String serialized;
+        try { serialized = json.writeValueAsString(proposal); }
+        catch (JsonProcessingException error) { throw new IllegalStateException("Unable to serialize relation proposal", error); }
+        var existing = relationProposals.findByProjectIdAndSuggestionId(projectId, proposal.id());
+        if (existing.isPresent()) {
+            if (existing.get().getProposalJson().equals(serialized)
+                    && existing.get().getSourceFingerprint().equals(fingerprint)) return view(projectId, current);
+            throw validation("RELATION_PROPOSAL_CONFLICT", proposal.id(), "Proposal identity is already used for different evidence");
+        }
+        relationProposals.save(new DomainRelationProposalEntity(projectId, proposal.id(), serialized,
+                fingerprint, revision, LocalDateTime.now()));
+        return view(projectId, current);
     }
 
     @Transactional(readOnly = true)
@@ -123,6 +172,8 @@ public class WorkbenchDomainModelService {
             result = decideNode(projectId, suggestionId, action, request, model, revision);
         } else if (suggestionId.startsWith("invariant:")) {
             result = decideInvariant(projectId, suggestionId, action, request, model, revision);
+        } else if (suggestionId.startsWith("suggestion:relation:")) {
+            result = decideRelation(projectId, suggestionId, action, request, model, revision);
         } else {
             throw new NotFoundException("Suggestion was not found");
         }
@@ -186,6 +237,50 @@ public class WorkbenchDomainModelService {
                 model.nodes(), model.relations(), invariants, model.layout(), model.excludedNodeIds()));
     }
 
+    private WorkbenchDomainModelDto decideRelation(String projectId, String suggestionId, String action,
+                                                    SuggestionRequest request, DomainModel model, long revision) {
+        DomainRelationProposalEntity stored = relationProposals.findByProjectIdAndSuggestionId(projectId, suggestionId)
+                .orElseThrow(() -> new NotFoundException("Relation suggestion was not found"));
+        Proposal proposal = deserializeProposal(stored);
+        if (!action.equals("rejected") && !stored.getSourceFingerprint().equals(sourceFingerprint(projectId, proposal.sourceSpans())))
+            throw validation("STALE_RELATION_EVIDENCE", suggestionId, "COBOL source changed since the proposal was recorded");
+        if (action.equals("rejected")) return view(projectId, latest(projectId));
+        if (!hasNode(model, proposal.fromNodeId()) || !hasNode(model, proposal.toNodeId())
+                || hasPair(model, proposal.fromNodeId(), proposal.toNodeId()))
+            throw validation("INVALID_RELATION_TARGET", suggestionId, "Relation endpoints are missing or already linked");
+        String relationId = "relation:llm:" + suggestionId.substring("suggestion:relation:".length());
+        DomainRelation relation;
+        if (action.equals("edited")) {
+            relation = request.editedRelation();
+            if (relation == null || !relationId.equals(relation.id())
+                    || !proposal.fromNodeId().equals(relation.fromId())
+                    || !proposal.toNodeId().equals(relation.toId()) || relation.foreignKey() != null)
+                throw validation("INVALID_EDIT", suggestionId, "Edited relation must preserve its evidenced direction and cannot add an unverified foreign key");
+        } else {
+            relation = new DomainRelation(relationId, proposal.fromNodeId(), proposal.toNodeId(),
+                    RelationKind.ASSOCIATES_WITH, sourceCardinality(proposal.cardinality()),
+                    targetCardinality(proposal.cardinality()));
+        }
+        List<DomainRelation> relations = new ArrayList<>(model.relations());
+        relations.add(relation);
+        return saveInternal(projectId, revision, new DomainModel(model.schemaVersion(), model.projectId(),
+                model.nodes(), relations, model.invariants(), model.layout(), model.excludedNodeIds()));
+    }
+
+    private Cardinality sourceCardinality(String value) {
+        return switch (value) {
+            case "MANY_TO_ONE", "MANY_TO_MANY" -> Cardinality.ZERO_OR_MORE;
+            default -> Cardinality.ONE;
+        };
+    }
+
+    private Cardinality targetCardinality(String value) {
+        return switch (value) {
+            case "ONE_TO_MANY", "MANY_TO_MANY" -> Cardinality.ZERO_OR_MORE;
+            default -> Cardinality.ONE;
+        };
+    }
+
     private WorkbenchDomainModelDto saveInternal(String projectId, long expectedRevision, DomainModel candidate) {
         ProjectDomainModelVersionEntity current = latest(projectId);
         long currentRevision = current == null ? 0 : current.getRevision();
@@ -223,9 +318,25 @@ public class WorkbenchDomainModelService {
                 suggestions.add(suggestion("invariant:" + invariant.id(), "invariant", invariant.id(),
                         invariant.expression(), decided)));
         suggestions.sort(Comparator.comparing(Suggestion::id));
+        List<RelationSuggestion> relationSuggestions = relationProposals.findByProjectId(projectId).stream()
+                .sorted(Comparator.comparing(DomainRelationProposalEntity::getSuggestionId))
+                .map(stored -> relationSuggestion(projectId, stored, decided.get(stored.getSuggestionId())))
+                .toList();
         return new WorkbenchDomainModelDto(entity == null ? 0 : entity.getRevision(),
                 hash(model.canonicalHash()), entity == null ? null : entity.getSavedAt(), model,
-                diagnostics(model), List.copyOf(suggestions));
+                diagnostics(model), List.copyOf(suggestions), relationSuggestions);
+    }
+
+    private RelationSuggestion relationSuggestion(String projectId, DomainRelationProposalEntity stored,
+                                                  DomainSuggestionDecisionEntity decision) {
+        Proposal proposal = deserializeProposal(stored);
+        String status = decision == null ? "pending" : decision.getAction();
+        if (decision == null && !isCurrentSource(projectId, stored, proposal)) status = "stale";
+        return new RelationSuggestion(proposal.id(), proposal.fromNodeId(), proposal.toNodeId(),
+                proposal.evidenceField(), proposal.cardinality(), proposal.rationale(), proposal.confidence(), proposal.sourceSpans(),
+                proposal.sourceHash(), proposal.promptId(), proposal.schemaHash(), proposal.model(),
+                proposal.modelRevision(), status, decision == null ? null : decision.getModelRevision(),
+                decision == null ? null : decision.getDecidedAt());
     }
 
     private Suggestion suggestion(String id, String targetType, String targetId, String name,
@@ -294,6 +405,48 @@ public class WorkbenchDomainModelService {
     private DomainModel deserialize(ProjectDomainModelVersionEntity entity) {
         try { return json.readValue(entity.getModelJson(), DomainModel.class); }
         catch (JsonProcessingException error) { throw new IllegalStateException("Unable to read DomainModel", error); }
+    }
+
+    private Proposal deserializeProposal(DomainRelationProposalEntity entity) {
+        try { return json.readValue(entity.getProposalJson(), Proposal.class); }
+        catch (JsonProcessingException error) { throw new IllegalStateException("Unable to read relation proposal", error); }
+    }
+
+    private boolean hasNode(DomainModel model, String nodeId) {
+        return model.nodes().stream().anyMatch(node -> node.id().equals(nodeId));
+    }
+
+    private boolean hasPair(DomainModel model, String fromId, String toId) {
+        return model.relations().stream().anyMatch(relation -> relation.fromId().equals(fromId)
+                && relation.toId().equals(toId));
+    }
+
+    private boolean isCurrentSource(String projectId, DomainRelationProposalEntity stored, Proposal proposal) {
+        try { return stored.getSourceFingerprint().equals(sourceFingerprint(projectId, proposal.sourceSpans())); }
+        catch (ValidationException error) { return false; }
+    }
+
+    private String sourceFingerprint(String projectId, List<SourceSpan> spans) {
+        Path root = Path.of(projects.findById(projectId).orElseThrow(
+                () -> new NotFoundException("Project was not found")).getWorkspacePath()).toAbsolutePath().normalize();
+        StringBuilder content = new StringBuilder();
+        for (String sourcePath : spans.stream().map(SourceSpan::path).distinct().sorted().toList()) {
+            Path file = root.resolve(sourcePath).normalize();
+            if (!file.startsWith(root) || !Files.isRegularFile(file))
+                throw validation("MISSING_RELATION_SOURCE", sourcePath, "Source file is missing or outside the project");
+            try {
+                if (!file.toRealPath().startsWith(root.toRealPath()))
+                    throw validation("MISSING_RELATION_SOURCE", sourcePath, "Source file is outside the project");
+                content.append(sourcePath).append(':').append(sha256(Files.readAllBytes(file))).append('\n');
+            }
+            catch (IOException error) { throw validation("UNREADABLE_RELATION_SOURCE", sourcePath, "Source file could not be read"); }
+        }
+        return sha256(content.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String sha256(byte[] value) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value)); }
+        catch (NoSuchAlgorithmException error) { throw new IllegalStateException(error); }
     }
 
     private String hash(String value) { return "sha256:" + value; }

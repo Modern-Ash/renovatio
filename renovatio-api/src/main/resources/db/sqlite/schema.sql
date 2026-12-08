@@ -113,6 +113,17 @@ CREATE TABLE IF NOT EXISTS domain_suggestion_decisions (
     decided_at TIMESTAMP NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS domain_relation_proposals (
+    id VARCHAR(768) PRIMARY KEY,
+    project_id VARCHAR(255) NOT NULL,
+    suggestion_id VARCHAR(512) NOT NULL,
+    proposal_json TEXT NOT NULL,
+    source_fingerprint VARCHAR(64) NOT NULL,
+    base_revision BIGINT NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    CONSTRAINT uk_domain_relation_proposal UNIQUE (project_id, suggestion_id)
+);
+
 CREATE TABLE IF NOT EXISTS project_architecture_profile_versions (
     id VARCHAR(512) PRIMARY KEY,
     project_id VARCHAR(255) NOT NULL,
