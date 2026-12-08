@@ -90,6 +90,7 @@ type SourceSymbol = { id: string; kind: string; name: string; line: number; colu
 type SourceDiagnostic = { severity: string; message: string; line: number };
 type SourceFile = { id: string; name: string; kind: string; path: string; hash: string; encoding: string; analysisStatus: string; symbols: SourceSymbol[]; diagnostics: SourceDiagnostic[] };
 type SourceExplorer = { files: SourceFile[]; datasets: Array<{ id: string; name: string; referencedBy: string[] }> };
+type SourceExcerpt = { path: string; focusedLine: number; lines: Array<{ number: number; text: string }> };
 type AreaState = 'idle' | 'loading' | 'ready' | 'empty' | 'permission-denied' | 'error';
 export type DomainEvidence = { sourceRef: string; provenance: string; rationale: string };
 export type DomainProperty = { name: string; type: string; required: boolean; evidence: DomainEvidence[]; isKey?: boolean; columnName?: string | null; sourceColumn?: string | null; sourceDataset?: string | null };
@@ -99,7 +100,8 @@ export type DomainInvariant = { id: string; subjectId: string; expression: strin
 export type DomainModel = { schemaVersion: string; projectId: string; nodes: DomainNode[]; relations: DomainRelation[]; invariants: DomainInvariant[]; layout: Record<string, DiagramLayoutPosition>; excludedNodeIds: ExcludedNode[] };
 export type DomainDiagnostic = { severity: string; code: string; targetId: string; message: string };
 type DomainSuggestion = { id: string; targetType: string; targetId: string; name: string; status: string; decidedRevision: number | null; decidedAt: string | null };
-type DomainModelView = { revision: number; canonicalHash: string; savedAt: string | null; model: DomainModel; diagnostics: DomainDiagnostic[]; suggestions: DomainSuggestion[] };
+type RelationSuggestion = { id: string; fromNodeId: string; toNodeId: string; evidenceField: string; cardinality: string | null; rationale: string; confidence: number; sourceSpans: Array<{ path: string; startLine: number; endLine: number }>; sourceHash: string; promptId: string; schemaHash: string; model: string; modelRevision: string; status: string; decidedRevision: number | null; decidedAt: string | null };
+type DomainModelView = { revision: number; canonicalHash: string; savedAt: string | null; model: DomainModel; diagnostics: DomainDiagnostic[]; suggestions: DomainSuggestion[]; relationSuggestions?: RelationSuggestion[] };
 type DomainVersion = { revision: number; canonicalHash: string; savedAt: string };
 type DomainChange = { targetType: string; targetId: string; beforeValue: unknown; afterValue: unknown };
 type DomainComparison = { added: DomainChange[]; removed: DomainChange[]; changed: DomainChange[] };
@@ -181,8 +183,12 @@ export class RenovatioShellWidget extends ReactWidget {
     protected sourceExplorer?: SourceExplorer;
     protected sourceExplorerState: AreaState = 'idle';
     protected selectedSourceFileId: string | null = null;
+    protected selectedSourceLine: number | null = null;
+    protected sourceExcerpt?: SourceExcerpt;
+    protected sourceExcerptState: AreaState = 'idle';
     protected symbolSearch = '';
     protected domain?: DomainModelView;
+    protected domainCanModify = false;
     protected domainDraft?: DomainModel;
     protected domainState: DomainState = 'idle';
     protected domainVersions: DomainVersion[] = [];
@@ -203,6 +209,9 @@ export class RenovatioShellWidget extends ReactWidget {
     protected domainLayoutHints: Record<string, { x: number; y: number }> = {};
     protected domainDirty = false;
     protected domainNotice = '';
+    protected relationReviewId: string | null = null;
+    protected relationReviewDraft?: DomainRelation;
+    protected relationDecisionBusy = false;
     protected compareFrom = 0;
     protected compareTo = 0;
 
@@ -875,6 +884,7 @@ export class RenovatioShellWidget extends ReactWidget {
                 return;
             }
             if (!modelResponse.ok || !versionsResponse.ok) throw new Error('DomainModel adapter is unavailable');
+            this.domainCanModify = modelResponse.headers.get('X-Can-Modify-Domain-Model') === 'true';
             this.domain = await modelResponse.json() as DomainModelView;
             this.domainVersions = await versionsResponse.json() as DomainVersion[];
             this.domainDraft = this.cloneDomainModel(this.domain.model);
@@ -963,6 +973,7 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected markDomainChanged(model: DomainModel): void {
+        if (this.relationDecisionBusy) { this.domainNotice = 'Wait for the relation decision before editing the Domain Model.'; this.update(); return; }
         this.domainDraft = model;
         this.domainState = model.nodes.length || model.relations.length || model.invariants.length ? 'ready' : 'empty';
         this.domainDirty = true;
@@ -1108,7 +1119,7 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected async saveDomainModel(): Promise<void> {
-        if (!this.domain || !this.domainDraft || !this.domainDirty || this.domainState === 'saving') return;
+        if (!this.domain || !this.domainDraft || !this.domainDirty || this.domainState === 'saving' || this.relationDecisionBusy) return;
         this.domainState = 'saving';
         this.domainNotice = 'Saving domain revision…';
         this.update();
@@ -1192,6 +1203,58 @@ export class RenovatioShellWidget extends ReactWidget {
         this.update();
     }
 
+    protected proposedRelation(suggestion: RelationSuggestion): DomainRelation {
+        const [sourceCardinality, targetCardinality] = suggestion.cardinality?.split('_TO_') ?? [];
+        return { id: `relation:llm:${suggestion.id.slice('suggestion:relation:'.length)}`,
+            fromId: suggestion.fromNodeId, toId: suggestion.toNodeId, kind: 'ASSOCIATES_WITH',
+            sourceCardinality: sourceCardinality === 'MANY' ? 'ZERO_OR_MORE' : 'ONE',
+            targetCardinality: targetCardinality === 'MANY' ? 'ZERO_OR_MORE' : 'ONE' };
+    }
+
+    protected startRelationCorrection(suggestion: RelationSuggestion): void {
+        this.relationReviewId = suggestion.id;
+        this.relationReviewDraft = this.proposedRelation(suggestion);
+        this.update();
+    }
+
+    protected async decideRelationSuggestion(suggestion: RelationSuggestion, action: 'accepted' | 'edited' | 'rejected'): Promise<void> {
+        if (!this.domain || this.domainDirty || this.relationDecisionBusy
+            || (suggestion.status !== 'pending' && !(suggestion.status === 'stale' && action === 'rejected'))) return;
+        if (action === 'edited' && (this.relationReviewId !== suggestion.id || !this.relationReviewDraft)) return;
+        this.relationDecisionBusy = true;
+        const projectId = this.selectedProject;
+        this.domainNotice = 'Recording relation decision…';
+        this.update();
+        try {
+            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(projectId)}/workbench/domain-model/suggestions/${encodeURIComponent(suggestion.id)}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, expectedRevision: this.domain.revision,
+                    editedRelation: action === 'edited' ? this.relationReviewDraft : null })
+            });
+            if (this.selectedProject !== projectId) return;
+            if (response.status === 409) {
+                this.domainState = 'conflict'; this.domainNotice = 'The source or DomainModel changed. Reload before reviewing this relation.'; return;
+            }
+            if (response.status === 401 || response.status === 403) {
+                this.domainState = 'permission-denied'; this.domainNotice = 'You do not have permission to decide relations.'; return;
+            }
+            if (!response.ok) {
+                const error = await response.json() as { message?: string; diagnostics?: DomainDiagnostic[] };
+                this.domainNotice = error.diagnostics?.map(item => item.message).join(' · ') || error.message || 'Relation decision failed.';
+                return;
+            }
+            this.domain = await response.json() as DomainModelView;
+            this.domainDraft = this.cloneDomainModel(this.domain.model);
+            this.domainDirty = false;
+            this.domainState = this.domain.model.nodes.length || this.domain.model.relations.length || this.domain.model.invariants.length ? 'ready' : 'empty';
+            this.domainNotice = `Relation suggestion ${action}.`;
+            this.relationReviewId = null;
+            this.relationReviewDraft = undefined;
+            await this.refreshDomainVersions();
+        } catch { this.domainNotice = 'The relation decision could not be recorded.'; }
+        finally { this.relationDecisionBusy = false; this.update(); }
+    }
+
     protected aiItemsForTargetIds(targetIds: readonly string[]): WorkbenchAiItem[] {
         const ids = new Set(targetIds.filter(Boolean));
         return (this.ai?.items ?? []).filter(item => item.targetId && ids.has(item.targetId));
@@ -1240,14 +1303,50 @@ export class RenovatioShellWidget extends ReactWidget {
         </div>;
     }
 
+    protected renderRelationSuggestion(suggestion: RelationSuggestion): React.ReactNode {
+        const draft = this.relationReviewId === suggestion.id ? this.relationReviewDraft : undefined;
+        const from = this.domain?.model.nodes.find(node => node.id === suggestion.fromNodeId)?.name ?? suggestion.fromNodeId;
+        const to = this.domain?.model.nodes.find(node => node.id === suggestion.toNodeId)?.name ?? suggestion.toNodeId;
+        const canDecide = this.domainCanModify && suggestion.status === 'pending' && !this.domainDirty && !this.relationDecisionBusy
+            && this.domainState !== 'permission-denied' && this.domainState !== 'conflict';
+        return <li key={suggestion.id} className='renovatio-relation-proposal'>
+            <div className='renovatio-relation-proposal-heading'><strong>{from} → {to}</strong><span>{suggestion.status}</span></div>
+            <p>Field {suggestion.evidenceField} · {suggestion.cardinality ?? 'cardinality unspecified'} · confidence {(suggestion.confidence * 100).toFixed(0)}%</p>
+            <p>{suggestion.rationale}</p>
+            <small>Prompt {suggestion.promptId} · schema {suggestion.schemaHash.slice(0, 12)}… · model {suggestion.model}@{suggestion.modelRevision}</small>
+            <small>Source {suggestion.sourceHash.slice(0, 12)}… {suggestion.decidedRevision != null ? `· decided in revision ${suggestion.decidedRevision}` : ''}</small>
+            <ul aria-label={`COBOL evidence for ${from} to ${to}`}>{suggestion.sourceSpans.map((span, index) => <li key={`${span.path}:${span.startLine}:${index}`}>
+                <button type='button' onClick={() => this.navigateToSource(`${span.path}:${span.startLine}`)}>View COBOL · {span.path}:{span.startLine}{span.endLine !== span.startLine ? `–${span.endLine}` : ''}</button>
+            </li>)}</ul>
+            {suggestion.status === 'stale' && <p role='status'>The COBOL source changed. This proposal cannot be accepted; rerun analysis.</p>}
+            {suggestion.status === 'stale' && this.domainCanModify && <button type='button' disabled={this.domainDirty || this.relationDecisionBusy} onClick={() => void this.decideRelationSuggestion(suggestion, 'rejected')}>Discard stale proposal</button>}
+            {suggestion.status === 'pending' && this.domainCanModify && <div className='renovatio-llm-actions'>
+                <button type='button' disabled={!canDecide} onClick={() => void this.decideRelationSuggestion(suggestion, 'accepted')}>Accept</button>
+                <button type='button' disabled={!canDecide} aria-expanded={!!draft} onClick={() => this.startRelationCorrection(suggestion)}>Correct</button>
+                <button type='button' disabled={!canDecide} onClick={() => void this.decideRelationSuggestion(suggestion, 'rejected')}>Reject</button>
+            </div>}
+            {draft && suggestion.status === 'pending' && <div className='renovatio-relation-correction' role='group' aria-label='Correct proposed relation'>
+                <p>Source and destination are fixed by the COBOL evidence. Adjust the relation type or cardinality before recording your correction.</p>
+                <label>Relation type<select value={draft.kind} onChange={event => { this.relationReviewDraft = { ...draft, kind: event.target.value }; this.update(); }}>{RELATION_KINDS.map(kind => <option key={kind} value={kind}>{kind}</option>)}</select></label>
+                <label>Source cardinality<select value={draft.sourceCardinality} onChange={event => { this.relationReviewDraft = { ...draft, sourceCardinality: event.target.value }; this.update(); }}>{CARDINALITIES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+                <label>Target cardinality<select value={draft.targetCardinality} onChange={event => { this.relationReviewDraft = { ...draft, targetCardinality: event.target.value }; this.update(); }}>{CARDINALITIES.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+                <button type='button' disabled={!canDecide} onClick={() => void this.decideRelationSuggestion(suggestion, 'edited')}>Save correction</button>
+                <button type='button' onClick={() => { this.relationReviewId = null; this.relationReviewDraft = undefined; this.update(); }}>Cancel</button>
+            </div>}
+        </li>;
+    }
+
     protected renderSelectedDomainSuggestions(): React.ReactNode {
         if (!this.selectedDomainId) return <p>Select a node or invariant to inspect governed suggestions.</p>;
         const suggestions = (this.domain?.suggestions ?? []).filter(suggestion =>
             suggestion.targetId === this.selectedDomainId && suggestion.targetType === this.selectedDomainType);
         const aiItems = this.aiItemsForTargetIds([this.selectedDomainId]);
-        if (!suggestions.length && !aiItems.length) return <p>No governed LLM proposal is attached to this selection.</p>;
+        const relations = (this.domain?.relationSuggestions ?? []).filter(suggestion =>
+            suggestion.fromNodeId === this.selectedDomainId || suggestion.toNodeId === this.selectedDomainId);
+        if (!suggestions.length && !aiItems.length && !relations.length) return <p>No governed LLM proposal is attached to this selection.</p>;
         return <>
             {this.renderAiProposalDetails(aiItems)}
+            {relations.length ? <ol className='renovatio-llm-proposals'>{relations.map(suggestion => this.renderRelationSuggestion(suggestion))}</ol> : null}
             {suggestions.length ? <ol className='renovatio-llm-proposals'>{suggestions.map(suggestion => <li key={suggestion.id}>
                 <strong>{suggestion.name}</strong>
                 <span>{suggestion.targetType} · {suggestion.status}</span>
@@ -1277,11 +1376,34 @@ export class RenovatioShellWidget extends ReactWidget {
     protected navigateToSource(sourceRef: string): void {
         const fileRef = sourceRef.split('#')[0].replace(/:\d+$/, '');
         const file = this.sourceExplorer?.files.find(candidate => candidate.id === fileRef || candidate.path === fileRef || candidate.name === fileRef);
+        const line = sourceRef.match(/:(\d+)$/);
+        this.selectedSourceLine = line ? Number(line[1]) : null;
+        this.sourceExcerpt = undefined;
+        this.sourceExcerptState = this.selectedSourceLine && file ? 'loading' : 'idle';
         this.activeArea = 'project';
         if (file) this.selectedSourceFileId = file.id;
         this.symbolSearch = sourceRef.includes('#') ? sourceRef.slice(sourceRef.indexOf('#') + 1) : '';
         this.persistShellState();
         void this.persistContext();
+        if (file && this.selectedSourceLine) void this.loadSourceExcerpt(file.path, this.selectedSourceLine);
+        this.update();
+    }
+
+    protected async loadSourceExcerpt(path: string, line: number): Promise<void> {
+        const projectId = this.selectedProject;
+        try {
+            const params = new URLSearchParams({ path, line: String(line) });
+            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(projectId)}/workbench/source-explorer/excerpt?${params}`);
+            if (this.selectedProject !== projectId || this.selectedSourceLine !== line
+                || this.sourceExplorer?.files.find(file => file.id === this.selectedSourceFileId)?.path !== path) return;
+            if (response.status === 401 || response.status === 403) this.sourceExcerptState = 'permission-denied';
+            else if (!response.ok) this.sourceExcerptState = 'error';
+            else {
+                const excerpt = await response.json() as SourceExcerpt;
+                if (this.selectedProject !== projectId) return;
+                this.sourceExcerpt = excerpt; this.sourceExcerptState = 'ready';
+            }
+        } catch { if (this.selectedProject === projectId) this.sourceExcerptState = 'error'; }
         this.update();
     }
 
@@ -1428,6 +1550,9 @@ export class RenovatioShellWidget extends ReactWidget {
     protected selectProject(project: string): void {
         this.selectedProject = project;
         this.selectedSourceFileId = null;
+        this.selectedSourceLine = null;
+        this.sourceExcerpt = undefined;
+        this.sourceExcerptState = 'idle';
         this.domain = undefined;
         this.domainDraft = undefined;
         this.domainDirty = false;
@@ -1492,6 +1617,11 @@ export class RenovatioShellWidget extends ReactWidget {
                     </li>)}</ul>
                 </nav>
                 <div className='renovatio-source-detail'>
+                    {this.selectedSourceLine && file && <p role='status' className='renovatio-source-location'>COBOL evidence: {file.path}:{this.selectedSourceLine}{file.symbols.some(symbol => symbol.line === this.selectedSourceLine) ? ` · ${file.symbols.filter(symbol => symbol.line === this.selectedSourceLine).map(symbol => symbol.name).join(', ')}` : ''}</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'loading' && <p role='status'>Loading COBOL evidence…</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'error' && <p role='status'>COBOL excerpt unavailable. Reload the project and try again.</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'permission-denied' && <p role='status'>You do not have permission to view this source excerpt.</p>}
+                    {file && this.sourceExcerpt?.path === file.path && this.sourceExcerptState === 'ready' && <pre className='renovatio-source-excerpt' aria-label={`COBOL source around line ${this.sourceExcerpt.focusedLine}`}>{this.sourceExcerpt.lines.map(entry => <span key={entry.number} className={entry.number === this.sourceExcerpt?.focusedLine ? 'is-focused' : undefined}>{String(entry.number).padStart(5, ' ')}  {entry.text}{'\n'}</span>)}</pre>}
                     <label>Symbol search
                         <input type='search' value={this.symbolSearch} onChange={event => this.updateSymbolSearch(event)} aria-label='Search symbols and references' />
                     </label>
@@ -1608,7 +1738,7 @@ export class RenovatioShellWidget extends ReactWidget {
     /** Shared by both diagram surfaces (UML #265 and DER #266): applies the
      * "Suggestions only" filter so it behaves identically in either mode. */
     protected domainVisibleDiagramModel(draft: DomainModel): ReturnType<typeof domainModelToDiagram> {
-        const model = domainModelToDiagram(draft, this.domainLayoutHints, this.domain?.suggestions ?? []);
+        const model = domainModelToDiagram(draft, this.domainLayoutHints, this.domain?.suggestions ?? [], this.domain?.relationSuggestions ?? []);
         if (!this.domainSuggestionsOnly) return model;
         const nodes = model.nodes.filter(node => Number(node.data?.pendingSuggestionCount ?? 0) > 0);
         const ids = new Set(nodes.map(node => node.id));
@@ -1744,7 +1874,9 @@ export class RenovatioShellWidget extends ReactWidget {
                 </div>
                 {this.domain?.suggestions.length ? <ul>{this.domain.suggestions.map(suggestion => <li key={suggestion.id}><button type='button' onClick={() => this.selectDomainItem(suggestion.targetType as DomainItemType, suggestion.targetId)}>{suggestion.name}</button><span>{suggestion.targetType} · {suggestion.status}</span>{suggestion.status === 'pending' && <div>
                     {this.renderDomainSuggestionActions(suggestion)}
-                </div>}</li>)}</ul> : <p>No LLM-origin suggestions await review.</p>}
+                </div>}</li>)}</ul> : null}
+                {(this.domain?.relationSuggestions ?? []).length ? <ol className='renovatio-llm-proposals' aria-label='Relation suggestions'>{this.domain?.relationSuggestions?.map(suggestion => this.renderRelationSuggestion(suggestion))}</ol> : null}
+                {!this.domain?.suggestions.length && !this.domain?.relationSuggestions?.length && <p>No LLM-origin suggestions await review.</p>}
             </section>
             <section><span className='renovatio-coordinate'>DATA MIGRATION</span><h3>Source to target plan</h3>
                 <p>{this.dataMigrationNotice || `Data migration plan is ${this.dataMigrationState}.`}</p>
@@ -1999,6 +2131,12 @@ export class RenovatioShellWidget extends ReactWidget {
                 </section>
                 <section aria-label='Reviewable AI suggestions'>
                     <h3>Reviewable suggestions</h3>
+                    {(this.domain?.relationSuggestions ?? []).length > 0 && <ol aria-label='Domain relation suggestion history'>{this.domain?.relationSuggestions?.map(suggestion => <li key={suggestion.id} className='renovatio-ai-card'>
+                        <strong>Domain relation · {suggestion.status}</strong>
+                        <span>{suggestion.fromNodeId} → {suggestion.toNodeId} · {suggestion.evidenceField}</span>
+                        <small>{suggestion.model}@{suggestion.modelRevision} · {suggestion.promptId} · source {suggestion.sourceHash.slice(0, 12)}…</small>
+                        <button type='button' onClick={() => { this.selectDomainItem('node', suggestion.fromNodeId); this.activateArea('domain'); }}>Review in Domain</button>
+                    </li>)}</ol>}
                     {view.items.length ? <ol>{view.items.map(item => <li key={item.id} className='renovatio-ai-card'>
                         <strong>{item.category} · {item.status}</strong>
                         <span>{item.question}</span>

@@ -337,7 +337,7 @@ test('renders the DomainModel as a UML class diagram alongside the original list
     assert.match(shell, /renderDomainCatalog/);
     assert.match(shell, /<DiagramCanvas/);
     assert.match(shell, /nodeTypes=\{\{ domainClass: DomainClassNode \}\}/);
-    assert.match(shell, /domainModelToDiagram\(draft, this\.domainLayoutHints, this\.domain\?\.suggestions \?\? \[\]\)/);
+    assert.match(shell, /domainModelToDiagram\(draft, this\.domainLayoutHints, this\.domain\?\.suggestions \?\? \[\], this\.domain\?\.relationSuggestions \?\? \[\]\)/);
     assert.match(styles, /renovatio-domain-diagram\b/);
     assert.match(styles, /renovatio-domain-class-node/);
 });
@@ -386,6 +386,15 @@ test('surfaces pending Domain suggestions directly on canvas nodes (issue #272)'
     assert.match(shell, /aria-pressed=\{this\.domainSuggestionsOnly\}/);
     assert.match(domainClassNode, /renovatio-domain-suggestion-badge/);
     assert.match(styles, /renovatio-domain-suggestion-badge/);
+});
+
+test('routes governed relation evidence and decisions through the Domain review (issue #318)', () => {
+    assert.match(domainMapper, /relationSuggestions\.filter\(suggestion => suggestion\.status === 'pending'\)/);
+    assert.match(shell, /sourceSpans\.map/);
+    assert.match(shell, /editedRelation: action === 'edited'/);
+    assert.match(shell, /suggestion\.status === 'stale'/);
+    assert.match(shell, /this\.selectedSourceLine = line/);
+    assert.match(shell, /source-explorer\/excerpt/);
 });
 
 test('surfaces governed data migration planning and change-set generation (issue #271)', () => {

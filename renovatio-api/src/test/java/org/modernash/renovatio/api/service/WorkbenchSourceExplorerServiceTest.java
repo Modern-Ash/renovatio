@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,6 +52,21 @@ class WorkbenchSourceExplorerServiceTest {
         Files.writeString(root.resolve("NIGHTLY-BATCH.JCL"), JCL);
         Files.writeString(root.resolve("NOTES.TXT"), "not a legacy asset");
         return service.explore(root);
+    }
+
+    @Test
+    void excerptShowsExactLineAndRejectsEscapingPaths(@TempDir Path root) throws Exception {
+        Files.writeString(root.resolve("PAYROLL.CBL"), PROGRAM);
+        var excerpt = service.excerpt(root, "PAYROLL.CBL", 11);
+        assertEquals(11, excerpt.focusedLine());
+        assertTrue(excerpt.lines().stream().anyMatch(value -> value.number() == 11 && value.text().contains("0100-MAIN")));
+        assertThrows(IllegalArgumentException.class, () -> service.excerpt(root, "../outside.CBL", 1));
+        assertThrows(IllegalArgumentException.class, () -> service.excerpt(root, "PAYROLL.CBL", 999));
+        Path outside = Files.createTempFile("source-excerpt-outside", ".CBL");
+        try {
+            Files.createSymbolicLink(root.resolve("ESCAPE.CBL"), outside);
+            assertThrows(IllegalArgumentException.class, () -> service.excerpt(root, "ESCAPE.CBL", 1));
+        } finally { Files.deleteIfExists(outside); }
     }
 
     @Test

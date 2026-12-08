@@ -60,6 +60,33 @@ public class WorkbenchSourceExplorerService {
         return explore(root);
     }
 
+    public SourceExcerpt excerpt(String projectId, String relativePath, int line) throws IOException {
+        Path root = projects.getProject(projectId)
+                .map(project -> Path.of(project.getWorkspacePath()).toAbsolutePath().normalize())
+                .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+        return excerpt(root, relativePath, line);
+    }
+
+    SourceExcerpt excerpt(Path root, String relativePath, int line) throws IOException {
+        if (relativePath == null || relativePath.isBlank() || line < 1)
+            throw new IllegalArgumentException("Invalid source location");
+        Path realRoot = root.toRealPath();
+        Path path = root.resolve(relativePath).normalize();
+        if (!path.startsWith(root) || !Files.isRegularFile(path) || !isLegacyAsset(path)
+                || !path.toRealPath().startsWith(realRoot) || Files.size(path) > 4_000_000)
+            throw new IllegalArgumentException("Invalid source path");
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        if (line > lines.size()) throw new IllegalArgumentException("Source line is outside the file");
+        int first = Math.max(1, line - 5);
+        int last = Math.min(lines.size(), line + 5);
+        List<ExcerptLine> excerpt = new ArrayList<>();
+        for (int number = first; number <= last; number++) excerpt.add(new ExcerptLine(number, lines.get(number - 1)));
+        return new SourceExcerpt(relativePath, line, List.copyOf(excerpt));
+    }
+
+    public record SourceExcerpt(String path, int focusedLine, List<ExcerptLine> lines) { }
+    public record ExcerptLine(int number, String text) { }
+
     /** Package-visible entry point that operates purely on a filesystem root. */
     public WorkbenchSourceExplorerDto explore(Path root) throws IOException {
         List<Path> assets;
