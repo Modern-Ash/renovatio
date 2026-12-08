@@ -1,6 +1,6 @@
 # Review-only COBOL relation suggestion contract
 
-Issues: #315 and #316. The first consumer is the future versioned Domain Model decision path (#317).
+Issues: #315 and #316. The versioned Domain Model decision path (#317) consumes this contract.
 
 ## Inputs and trust boundary
 
@@ -16,6 +16,6 @@ The production entry point `adaptCommitted` accepts only a valid-hash, committed
 - Same-node, reverse-without-flow, duplicate directed-pair, invented field, missing coordinate and malformed-schema cases cannot produce an accepted candidate. The batch is rejected if any relation fails validation.
 - A pair already present in the deterministic Domain Model is omitted to avoid duplicate work.
 
-The returned `Proposal` is **not** a `DomainRelation` and cannot mutate the model. It carries a stable ID, mapped node IDs, evidence field, rationale, source spans, source hash, prompt/schema identity, model name and model revision. The caller must compare the source hash with the current source before offering an acceptance action. #317 will add that decision and revision check; #318 will render the spans as navigation links.
+The returned `Proposal` is **not** a `DomainRelation` and cannot mutate the model. It carries a stable ID, mapped node IDs, evidence field, rationale, source spans, source hash, prompt/schema identity, model name and model revision. The caller must compare the source hash with the current source before offering an acceptance action. #317 implements the decision and revision checks; #318 renders the spans as navigation links.
 
 This adapter deliberately does not choose or enable an LLM. Timeout or fallback envelopes cannot create proposals. The existing deterministic foreign-key inference remains the baseline.
