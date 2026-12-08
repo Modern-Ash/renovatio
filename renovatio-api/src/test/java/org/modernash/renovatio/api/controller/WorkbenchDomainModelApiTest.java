@@ -51,6 +51,7 @@ class WorkbenchDomainModelApiTest {
     @Test
     void readsEmptyModelAndRequiresModifyRoleForVersionedSave() throws Exception {
         String path = "/api/projects/" + projectId + "/workbench/domain-model";
+        mvc.perform(get("/api/projects").header("X-Role", "VIEWER")).andExpect(status().isOk());
         mvc.perform(get(path).header("X-Role", "ADMIN"))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Can-Modify-Domain-Model", "true"))
