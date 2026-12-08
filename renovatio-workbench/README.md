@@ -42,6 +42,27 @@ COBOL source scan → DomainModel review → architecture profile → shadow imp
 change set → equivalence evidence. The test fails if the target apply action is reachable before the
 diff and manifest approval step.
 
+## COBOL relation suggestions
+
+The Domain area can show proposed file/entity relations with their COBOL evidence, direction,
+cardinality, validation state and provenance. Reviewers can open the source span and accept,
+correct or reject a proposal. Decisions use the Domain Model revision and remain visible in the AI
+history. Analysis shows the number queued and any diagnostics.
+
+The API first creates the deterministic Domain Model. The relation producer is disabled by default
+and only reads verified, promoted cache responses for explicitly enabled projects; it does not call
+an LLM during analysis. Invalid output, stale source, missing cache and timeout leave the
+deterministic model intact. See the [producer contract](../docs/specs/domain-relation-analysis-producer.md),
+[review lifecycle](../docs/specs/domain-relation-review-lifecycle.md),
+[flow verification](../docs/reports/issue-319-relation-suggestions-e2e.md) and
+[model gate](../docs/reports/issue-320-domain-relations-model-gate.md).
+
+Both locally evaluated COBOL models remain disabled for this prompt. On the CPU evaluation neither
+completed a response within 35 seconds in the six-case independent corpus. This is an operational
+result for that configuration, not a semantic quality ranking. The current Studio UI can review
+governed proposals when a verified cache response exists; the presence of a card in a mocked
+browser test does not mean that live model suggestions are enabled.
+
 ## Install from zero
 
 From a clean clone:
