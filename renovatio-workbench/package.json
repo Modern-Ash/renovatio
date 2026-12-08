@@ -42,5 +42,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "ws": "^8.23.1"
   }
 }
