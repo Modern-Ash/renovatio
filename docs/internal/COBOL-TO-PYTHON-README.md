@@ -13,7 +13,7 @@ Esta carpeta contiene la documentación completa para la implementación de trad
 ## 📄 Documentos Disponibles
 
 ### 1. Resumen Ejecutivo (ESPAÑOL) 🎯
-**Archivo:** [RESUMEN-EJECUTIVO-COBOL-PYTHON.md](./RESUMEN-EJECUTIVO-COBOL-PYTHON.md)
+**Archivo:** [RESUMEN-EJECUTIVO-COBOL-PYTHON.md](RESUMEN-EJECUTIVO-COBOL-PYTHON.md)
 
 **Para:** Stakeholders, gerencia, product owners
 
@@ -30,7 +30,7 @@ Esta carpeta contiene la documentación completa para la implementación de trad
 ---
 
 ### 2. Plan de Implementación Detallado 📋
-**Archivo:** [COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md](./COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md)
+**Archivo:** [COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md](COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md)
 
 **Para:** Arquitectos, tech leads, desarrolladores
 
@@ -48,7 +48,7 @@ Esta carpeta contiene la documentación completa para la implementación de trad
 ---
 
 ### 3. Análisis de Componentes 🔍
-**Archivo:** [COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md](./COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md)
+**Archivo:** [COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md](COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md)
 
 **Para:** Arquitectos, desarrolladores senior
 
@@ -70,7 +70,7 @@ Esta carpeta contiene la documentación completa para la implementación de trad
 ---
 
 ### 4. Especificación Técnica 💻
-**Archivo:** [COBOL-TO-PYTHON-TECHNICAL-SPEC.md](./COBOL-TO-PYTHON-TECHNICAL-SPEC.md)
+**Archivo:** [COBOL-TO-PYTHON-TECHNICAL-SPEC.md](COBOL-TO-PYTHON-TECHNICAL-SPEC.md)
 
 **Para:** Desarrolladores implementadores
 
@@ -191,10 +191,10 @@ Antes de aprobar, verificar:
 
 ## 🔗 Documentación Relacionada del Proyecto
 
-- [README Principal](../README.md) - Overview de Renovatio
-- [ARCHITECTURE.md](../ARCHITECTURE.md) - Arquitectura del sistema
-- [renovatio-provider-java/README.md](../renovatio-provider-java/README.md) - Provider Java
-- [renovatio-provider-cobol/README.md](../renovatio-provider-cobol/README.md) - Provider COBOL
+- [README Principal](../../README.md) - Overview de Renovatio
+- [ARCHITECTURE.md](../../ARCHITECTURE.md) - Arquitectura del sistema
+- [renovatio-provider-java/README.md](../../renovatio-provider-java/README.md) - Provider Java
+- [renovatio-provider-cobol/README.md](../../renovatio-provider-cobol/README.md) - Provider COBOL
 
 ---
 
@@ -227,4 +227,4 @@ Timeline:  4 meses desde aprobación
 
 ---
 
-**¿Preguntas?** Lee primero el [Resumen Ejecutivo](./RESUMEN-EJECUTIVO-COBOL-PYTHON.md) 🚀
+**¿Preguntas?** Lee primero el [Resumen Ejecutivo](RESUMEN-EJECUTIVO-COBOL-PYTHON.md) 🚀

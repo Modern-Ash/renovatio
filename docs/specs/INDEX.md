@@ -8,12 +8,12 @@
 
 ### Para empezar
 
-1. **[SPEC-KIT-QUICK-START.md](../SPEC-KIT-QUICK-START.md)** ⚡
+1. **[SPEC-KIT-QUICK-START.md](../internal/SPEC-KIT-QUICK-START.md)** ⚡
    - Guía rápida para comenzar en 5 minutos
    - Comandos esenciales
    - Ejemplo completo paso a paso
 
-2. **[EXPLICACION-SPEC-KIT.md](../EXPLICACION-SPEC-KIT.md)** 📖
+2. **[EXPLICACION-SPEC-KIT.md](../internal/EXPLICACION-SPEC-KIT.md)** 📖
    - ¿Qué es @github/spec-kit?
    - Características principales
    - Cómo puede mejorar Renovatio
@@ -26,7 +26,7 @@
    - Buenas prácticas
    - Integración con MCP
 
-4. **[JIRA-GITHUB-INTEGRATION.md](../JIRA-GITHUB-INTEGRATION.md)** 🆕 🎯
+4. **[JIRA-GITHUB-INTEGRATION.md](../internal/JIRA-GITHUB-INTEGRATION.md)** 🆕 🎯
    - **Integración completa Jira-GitHub en spec-driven workflow**
    - Cómo referenciar y usar tickets Jira en planning y tasks
    - Smart commits y automatización
@@ -280,7 +280,7 @@ grep -l "java.plan" docs/specs/**/*.md
 
 ### ¿Tienes preguntas?
 
-- **📖 Lee primero**: [SPEC-KIT-QUICK-START.md](../SPEC-KIT-QUICK-START.md)
+- **📖 Lee primero**: [SPEC-KIT-QUICK-START.md](../internal/SPEC-KIT-QUICK-START.md)
 - **💬 Issues**: [GitHub Issues](https://github.com/Modern-Ash/renovatio/issues)
 - **📧 Contacto**: Consulta el README principal para contactos del equipo
 
@@ -298,14 +298,14 @@ Abre un issue describiendo:
 
 ### Si eres nuevo
 
-1. Lee [SPEC-KIT-QUICK-START.md](../SPEC-KIT-QUICK-START.md)
+1. Lee [SPEC-KIT-QUICK-START.md](../internal/SPEC-KIT-QUICK-START.md)
 2. Explora [ejemplos/](./ejemplos/)
 3. Crea tu primera spec desde un ejemplo
 4. Experimenta con Spec Kit CLI
 
 ### Si ya tienes experiencia
 
-1. Revisa [EXPLICACION-SPEC-KIT.md](../EXPLICACION-SPEC-KIT.md) para mejoras avanzadas
+1. Revisa [EXPLICACION-SPEC-KIT.md](../internal/EXPLICACION-SPEC-KIT.md) para mejoras avanzadas
 2. Considera contribuir con nuevos ejemplos
 3. Ayuda a mejorar las plantillas
 4. Comparte feedback y sugerencias

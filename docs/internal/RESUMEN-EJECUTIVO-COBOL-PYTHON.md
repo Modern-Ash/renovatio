@@ -395,9 +395,9 @@ La implementación de traducción COBOL a Python es:
 
 ## Documentación Relacionada
 
-- **Plan Detallado:** [COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md](./COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md)
-- **Análisis de Componentes:** [COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md](./COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md)
-- **Especificación Técnica:** [COBOL-TO-PYTHON-TECHNICAL-SPEC.md](./COBOL-TO-PYTHON-TECHNICAL-SPEC.md)
+- **Plan Detallado:** [COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md](COBOL-TO-PYTHON-IMPLEMENTATION-PLAN.md)
+- **Análisis de Componentes:** [COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md](COBOL-TO-PYTHON-COMPONENT-ANALYSIS.md)
+- **Especificación Técnica:** [COBOL-TO-PYTHON-TECHNICAL-SPEC.md](COBOL-TO-PYTHON-TECHNICAL-SPEC.md)
 
 ---
 

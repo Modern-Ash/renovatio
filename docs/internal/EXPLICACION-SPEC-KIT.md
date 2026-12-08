@@ -340,15 +340,15 @@ renovatio:
 # Dashboard de Especificaciones Renovatio
 
 ## En progreso (3)
-- [Migración DB2 a JPA](docs/specs/activas/migracion-db2-jpa.md) - 60% completado
-- [Modernización Java 17](docs/specs/activas/java17-upgrade.md) - 30% completado
-- [Pipeline CI/CD](docs/specs/activas/pipeline-cicd.md) - 80% completado
+- [Migración DB2 a JPA](../docs/specs/activas/migracion-db2-jpa.md) - 60% completado
+- [Modernización Java 17](../docs/specs/activas/java17-upgrade.md) - 30% completado
+- [Pipeline CI/CD](../docs/specs/activas/pipeline-cicd.md) - 80% completado
 
 ## Aprobadas pendientes de ejecución (1)
-- [Refactoring OpenRewrite](docs/specs/activas/refactoring-batch.md)
+- [Refactoring OpenRewrite](../docs/specs/activas/refactoring-batch.md)
 
 ## Completadas (5)
-- [Migración COBOL básica](docs/specs/completadas/cobol-basico.md) ✅
+- [Migración COBOL básica](../docs/specs/completadas/cobol-basico.md) ✅
 - ...
 
 ## Métricas
@@ -372,7 +372,7 @@ jira_project: "RENO"
 jira_sprint: "Sprint 1"
 ```
 
-**Implementación:** Ver guía completa en [JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)
+**Implementación:** Ver guía completa en [JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)
 
 **Beneficios:**
 - Trazabilidad completa desde planning hasta ejecución
@@ -459,10 +459,10 @@ Cada template incluiría secciones específicas para ese tipo de migración y so
 
 ### Documentación de Renovatio
 
-- [README.md](../README.md) - Documentación principal del proyecto
-- [ARCHITECTURE.md](../ARCHITECTURE.md) - Arquitectura del sistema
-- [spec-kit-integracion.md](./spec-kit-integracion.md) - Guía de integración actual
-- [renovatio-spec-template.md](./specs/renovatio-spec-template.md) - Plantilla de especificación
+- [README.md](../../README.md) - Documentación principal del proyecto
+- [ARCHITECTURE.md](../../ARCHITECTURE.md) - Arquitectura del sistema
+- [spec-kit-integracion.md](../spec-kit-integracion.md) - Guía de integración actual
+- [renovatio-spec-template.md](../specs/renovatio-spec-template.md) - Plantilla de especificación
 
 ### Recursos relacionados
 
@@ -502,4 +502,4 @@ Este enfoque no solo mejora la calidad y trazabilidad de las migraciones, sino q
 3. Crear primera especificación piloto para una migración real
 4. Iterar y mejorar basándose en feedback del equipo
 
-¿Preguntas? Consulta la [guía de integración](./spec-kit-integracion.md) o abre un issue en el repositorio.
+¿Preguntas? Consulta la [guía de integración](../spec-kit-integracion.md) o abre un issue en el repositorio.
