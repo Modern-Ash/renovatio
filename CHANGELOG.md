@@ -7,6 +7,10 @@ release once the release is cut.
 
 ## 0.3.0-alpha.1
 
+- AWS CardDemo coverage: 44/44 programs parse, emit and compile; 8 programs
+  proven byte-for-byte equivalent to GnuCOBOL (golden master).
+- CICS online translation: screen handlers over BMS maps, file control on
+  per-dataset ports, COMMAREA pseudo-conversation.
 - Prepared the community technical preview release package with explicit
   reference, beta, experimental and planned capability levels.
 - Aligned Maven, UI and Workbench package versions to `0.3.0-alpha.1`.

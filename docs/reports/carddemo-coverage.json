@@ -36,31 +36,11 @@
     }
   },
   "unsupportedConstructs" : [ {
-    "construct" : "CALL",
-    "programs" : 9,
-    "occurrences" : 19
-  }, {
-    "construct" : "READ",
-    "programs" : 5,
-    "occurrences" : 11
-  }, {
-    "construct" : "WRITE",
+    "construct" : "EXEC SQL",
     "programs" : 4,
-    "occurrences" : 52
-  }, {
-    "construct" : "CLOSE",
-    "programs" : 3,
     "occurrences" : 19
-  }, {
-    "construct" : "OPEN",
-    "programs" : 3,
-    "occurrences" : 19
-  }, {
-    "construct" : "REWRITE",
-    "programs" : 1,
-    "occurrences" : 2
   } ],
-  "e2eCandidates" : [ "COBSWAIT", "CSUTLDTC", "CBACT02C" ],
+  "e2eCandidates" : [ "CBACT02C", "CBACT03C", "CBCUS01C" ],
   "programs" : [ {
     "programId" : "CBACT01C",
     "file" : "app/cbl/CBACT01C.cbl",
@@ -69,21 +49,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 15,
     "manualActionItems" : 3,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 9,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 1
-    }, {
-      "construct" : "READ",
-      "evidence" : 1
-    }, {
-      "construct" : "WRITE",
-      "evidence" : 4
-    } ],
+    "notTranslatedMarkers" : 3,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "SUBTRACT", "VARYING", "WRITE" ]
   }, {
     "programId" : "CBACT02C",
@@ -93,7 +64,7 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 7,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
@@ -108,7 +79,7 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 7,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
@@ -123,11 +94,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 15,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 2,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "COMPUTE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "MOVE", "OPEN", "PERFORM", "READ", "REWRITE", "STRING", "WRITE" ]
   }, {
@@ -138,18 +109,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 7,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 3,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 1
-    }, {
-      "construct" : "READ",
-      "evidence" : 1
-    } ],
+    "notTranslatedMarkers" : 0,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "MOVE", "OPEN", "PERFORM", "READ", "SET", "SUBTRACT" ]
   }, {
     "programId" : "CBEXPORT",
@@ -159,27 +124,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 32,
+    "javaFiles" : 17,
+    "manualActionItems" : 21,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 57,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 1
-    }, {
-      "construct" : "CLOSE",
-      "evidence" : 6
-    }, {
-      "construct" : "OPEN",
-      "evidence" : 6
-    }, {
-      "construct" : "READ",
-      "evidence" : 5
-    }, {
-      "construct" : "WRITE",
-      "evidence" : 5
-    } ],
+    "notTranslatedMarkers" : 34,
+    "notTranslated" : [ ],
     "present" : [ "ACCEPT", "ADD", "CALL", "CLOSE", "DISPLAY", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "STRING", "WRITE" ]
   }, {
     "programId" : "CBIMPORT",
@@ -189,27 +139,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 19,
     "manualActionItems" : 18,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 38,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 1
-    }, {
-      "construct" : "CLOSE",
-      "evidence" : 7
-    }, {
-      "construct" : "OPEN",
-      "evidence" : 7
-    }, {
-      "construct" : "READ",
-      "evidence" : 1
-    }, {
-      "construct" : "WRITE",
-      "evidence" : 6
-    } ],
+    "notTranslatedMarkers" : 43,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "DISPLAY", "EVALUATE", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "WRITE" ]
   }, {
     "programId" : "CBPAUP0C",
@@ -220,10 +155,10 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 3,
-    "manualActionItems" : 20,
+    "manualActionItems" : 12,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 37,
+    "notTranslatedMarkers" : 14,
     "notTranslated" : [ ],
     "present" : [ "ACCEPT", "ADD", "COMPUTE", "DISPLAY", "EVALUATE", "EXEC DLI", "GOBACK", "IF", "MOVE", "PERFORM", "READ", "SET", "SUBTRACT" ]
   }, {
@@ -234,18 +169,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 40,
+    "javaFiles" : 11,
+    "manualActionItems" : 29,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 35,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 8
-    }, {
-      "construct" : "WRITE",
-      "evidence" : 37
-    } ],
+    "notTranslatedMarkers" : 18,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "GO TO", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "SET", "STRING", "VARYING", "WRITE" ]
   }, {
     "programId" : "CBSTM03B",
@@ -255,7 +184,7 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 11,
     "manualActionItems" : 13,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
@@ -270,24 +199,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 6,
+    "javaFiles" : 17,
+    "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 42,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 1
-    }, {
-      "construct" : "CLOSE",
-      "evidence" : 6
-    }, {
-      "construct" : "OPEN",
-      "evidence" : 6
-    }, {
-      "construct" : "READ",
-      "evidence" : 3
-    } ],
+    "notTranslatedMarkers" : 4,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "MOVE", "OPEN", "PERFORM", "READ" ]
   }, {
     "programId" : "CBTRN02C",
@@ -297,11 +214,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 0,
+    "javaFiles" : 17,
+    "manualActionItems" : 1,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 3,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "COMPUTE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "REWRITE", "WRITE" ]
   }, {
@@ -312,11 +229,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 0,
+    "javaFiles" : 17,
+    "manualActionItems" : 2,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 13,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "CONTINUE", "DISPLAY", "EVALUATE", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "SUBTRACT", "WRITE" ]
   }, {
@@ -327,11 +244,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 14,
+    "manualActionItems" : 8,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 50,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "COMPUTE", "DISPLAY", "EVALUATE", "EXEC CICS", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "STRING" ]
   }, {
@@ -342,15 +259,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 928,
+    "javaFiles" : 12,
+    "manualActionItems" : 220,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 697,
-    "notTranslated" : [ {
-      "construct" : "REWRITE",
-      "evidence" : 2
-    } ],
+    "notTranslatedMarkers" : 179,
+    "notTranslated" : [ ],
     "present" : [ "ACCEPT", "COMPUTE", "CONTINUE", "EVALUATE", "EXEC CICS", "GO TO", "IF", "INITIALIZE", "INSPECT", "MOVE", "OPEN", "PERFORM", "READ", "REWRITE", "SEARCH", "SET", "STRING", "WRITE" ]
   }, {
     "programId" : "COACTVWC",
@@ -360,11 +274,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 10,
+    "manualActionItems" : 24,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 1,
     "notTranslated" : [ ],
     "present" : [ "ACCEPT", "DISPLAY", "EVALUATE", "EXEC CICS", "GO TO", "IF", "INITIALIZE", "MOVE", "PERFORM", "READ", "SEARCH", "SET", "STRING" ]
   }, {
@@ -376,7 +290,7 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 6,
+    "manualActionItems" : 8,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
     "notTranslatedMarkers" : 7,
@@ -390,11 +304,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 100,
+    "javaFiles" : 10,
+    "manualActionItems" : 13,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 101,
+    "notTranslatedMarkers" : 2,
     "notTranslated" : [ ],
     "present" : [ "ADD", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "INITIALIZE", "MOVE", "PERFORM", "READ", "REWRITE", "SET", "STRING", "WRITE" ]
   }, {
@@ -405,11 +319,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 0,
+    "javaFiles" : 5,
+    "manualActionItems" : 1,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 1,
     "notTranslated" : [ ],
     "present" : [ "ACCEPT", "CALL", "MOVE", "STOP RUN" ]
   }, {
@@ -420,12 +334,15 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 5,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
-    "notTranslated" : [ ],
+    "notTranslatedMarkers" : 7,
+    "notTranslated" : [ {
+      "construct" : "EXEC SQL",
+      "evidence" : 3
+    } ],
     "present" : [ "CLOSE", "DISPLAY", "EVALUATE", "EXEC SQL", "IF", "MOVE", "OPEN", "PERFORM", "READ", "SET", "STOP RUN", "STRING" ]
   }, {
     "programId" : "COCRDLIC",
@@ -435,11 +352,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 6,
+    "manualActionItems" : 41,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 29,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "GO TO", "IF", "INITIALIZE", "INSPECT", "MOVE", "PERFORM", "READ", "SEARCH", "SET", "SUBTRACT", "VARYING" ]
   }, {
@@ -450,8 +367,8 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 8,
+    "manualActionItems" : 23,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
     "notTranslatedMarkers" : 0,
@@ -465,11 +382,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 6,
+    "manualActionItems" : 46,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 19,
     "notTranslated" : [ ],
     "present" : [ "ACCEPT", "CONTINUE", "EVALUATE", "EXEC CICS", "GO TO", "IF", "INITIALIZE", "INSPECT", "MOVE", "PERFORM", "READ", "REWRITE", "SEARCH", "SET", "STRING" ]
   }, {
@@ -480,11 +397,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "javaFiles" : 12,
+    "manualActionItems" : 9,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 49,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "COMPUTE", "DISPLAY", "EVALUATE", "EXEC CICS", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "SET", "STRING" ]
   }, {
@@ -496,10 +413,10 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 39,
+    "manualActionItems" : 8,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 41,
+    "notTranslatedMarkers" : 8,
     "notTranslated" : [ ],
     "present" : [ "CONTINUE", "EVALUATE", "EXEC CICS", "IF", "INSPECT", "MOVE", "PERFORM", "SET", "STRING", "VARYING" ]
   }, {
@@ -510,15 +427,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 168,
+    "javaFiles" : 18,
+    "manualActionItems" : 21,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 185,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 2
-    } ],
+    "notTranslatedMarkers" : 50,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "CLOSE", "COMPUTE", "CONTINUE", "EVALUATE", "EXEC CICS", "EXEC DLI", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "STRING", "UNSTRING" ]
   }, {
     "programId" : "COPAUS0C",
@@ -528,11 +442,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 171,
+    "javaFiles" : 10,
+    "manualActionItems" : 16,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 197,
+    "notTranslatedMarkers" : 12,
     "notTranslated" : [ ],
     "present" : [ "COMPUTE", "CONTINUE", "EVALUATE", "EXEC CICS", "EXEC DLI", "IF", "INITIALIZE", "MOVE", "PERFORM", "READ", "SET", "STRING", "VARYING" ]
   }, {
@@ -544,10 +458,10 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 81,
+    "manualActionItems" : 18,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 64,
+    "notTranslatedMarkers" : 21,
     "notTranslated" : [ ],
     "present" : [ "DISPLAY", "EVALUATE", "EXEC CICS", "EXEC DLI", "IF", "INITIALIZE", "MOVE", "PERFORM", "SEARCH", "SET", "STRING" ]
   }, {
@@ -559,11 +473,14 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "manualActionItems" : 7,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
-    "notTranslated" : [ ],
+    "notTranslatedMarkers" : 33,
+    "notTranslated" : [ {
+      "construct" : "EXEC SQL",
+      "evidence" : 2
+    } ],
     "present" : [ "ADD", "COMPUTE", "EXEC CICS", "EXEC SQL", "IF", "MOVE", "PERFORM", "SET", "STRING" ]
   }, {
     "programId" : "CORPT00C",
@@ -573,15 +490,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 102,
+    "javaFiles" : 6,
+    "manualActionItems" : 15,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 100,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 2
-    } ],
+    "notTranslatedMarkers" : 13,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "GO TO", "IF", "INITIALIZE", "MOVE", "PERFORM", "SET", "STRING", "VARYING", "WRITE" ]
   }, {
     "programId" : "COSGN00C",
@@ -591,11 +505,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 44,
+    "javaFiles" : 6,
+    "manualActionItems" : 10,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 57,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "CONTINUE", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "READ", "SET" ]
   }, {
@@ -606,11 +520,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 67,
+    "javaFiles" : 6,
+    "manualActionItems" : 10,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 150,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "SET", "SUBTRACT", "VARYING" ]
   }, {
@@ -621,11 +535,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 58,
+    "javaFiles" : 6,
+    "manualActionItems" : 5,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 57,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "READ", "SET" ]
   }, {
@@ -636,15 +550,12 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 136,
+    "javaFiles" : 12,
+    "manualActionItems" : 11,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 136,
-    "notTranslated" : [ {
-      "construct" : "CALL",
-      "evidence" : 2
-    } ],
+    "notTranslatedMarkers" : 1,
+    "notTranslated" : [ ],
     "present" : [ "ADD", "CALL", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "INITIALIZE", "MOVE", "PERFORM", "READ", "SET", "STRING", "WRITE" ]
   }, {
     "programId" : "COTRTLIC",
@@ -655,11 +566,14 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "manualActionItems" : 56,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
-    "notTranslated" : [ ],
+    "notTranslatedMarkers" : 57,
+    "notTranslated" : [ {
+      "construct" : "EXEC SQL",
+      "evidence" : 10
+    } ],
     "present" : [ "ADD", "CALL", "CLOSE", "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "EXEC SQL", "GO TO", "IF", "INITIALIZE", "INSPECT", "MOVE", "OPEN", "PERFORM", "READ", "SEARCH", "SET", "STRING", "SUBTRACT", "VARYING" ]
   }, {
     "programId" : "COTRTUPC",
@@ -670,11 +584,14 @@
     "emit" : true,
     "compile" : true,
     "javaFiles" : 4,
-    "manualActionItems" : 0,
+    "manualActionItems" : 68,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
-    "notTranslated" : [ ],
+    "notTranslatedMarkers" : 38,
+    "notTranslated" : [ {
+      "construct" : "EXEC SQL",
+      "evidence" : 4
+    } ],
     "present" : [ "ACCEPT", "ADD", "COMPUTE", "CONTINUE", "EVALUATE", "EXEC CICS", "EXEC SQL", "GO TO", "IF", "INITIALIZE", "INSPECT", "MOVE", "PERFORM", "READ", "SEARCH", "SET", "STRING", "WRITE" ]
   }, {
     "programId" : "COUSR00C",
@@ -684,11 +601,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 68,
+    "javaFiles" : 6,
+    "manualActionItems" : 11,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 148,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "COMPUTE", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "SET", "SUBTRACT", "VARYING" ]
   }, {
@@ -699,11 +616,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 42,
+    "javaFiles" : 6,
+    "manualActionItems" : 5,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 46,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "ADD", "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "SET", "STRING", "WRITE" ]
   }, {
@@ -714,11 +631,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 59,
+    "javaFiles" : 6,
+    "manualActionItems" : 6,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 57,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "READ", "REWRITE", "SET", "STRING" ]
   }, {
@@ -729,11 +646,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 4,
-    "manualActionItems" : 50,
+    "javaFiles" : 6,
+    "manualActionItems" : 6,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 54,
+    "notTranslatedMarkers" : 0,
     "notTranslated" : [ ],
     "present" : [ "CONTINUE", "DISPLAY", "EVALUATE", "EXEC CICS", "IF", "MOVE", "PERFORM", "READ", "SET", "STRING" ]
   }, {
@@ -744,11 +661,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
+    "javaFiles" : 5,
     "manualActionItems" : 0,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 10,
     "notTranslated" : [ ],
     "present" : [ "CALL", "DISPLAY", "EVALUATE", "GOBACK", "INITIALIZE", "MOVE", "PERFORM", "STRING" ]
   }, {
@@ -759,11 +676,11 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 0,
+    "javaFiles" : 5,
+    "manualActionItems" : 7,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
-    "notTranslatedMarkers" : 0,
+    "notTranslatedMarkers" : 19,
     "notTranslated" : [ ],
     "present" : [ "ACCEPT", "ADD", "CALL", "CLOSE", "CONTINUE", "DISPLAY", "GOBACK", "IF", "INITIALIZE", "MOVE", "OPEN", "PERFORM", "READ", "SET", "WRITE" ]
   }, {
@@ -774,8 +691,8 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 28,
+    "javaFiles" : 9,
+    "manualActionItems" : 19,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
     "notTranslatedMarkers" : 0,
@@ -789,8 +706,8 @@
     "parse" : true,
     "emit" : true,
     "compile" : true,
-    "javaFiles" : 3,
-    "manualActionItems" : 21,
+    "javaFiles" : 9,
+    "manualActionItems" : 15,
     "todoBodies" : 0,
     "unhandledStatements" : 0,
     "notTranslatedMarkers" : 0,

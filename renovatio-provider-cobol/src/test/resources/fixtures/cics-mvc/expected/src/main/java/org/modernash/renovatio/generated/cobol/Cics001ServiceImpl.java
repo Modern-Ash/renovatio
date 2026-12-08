@@ -1,6 +1,7 @@
 package org.modernash.renovatio.generated.cobol;
 
 import java.lang.Override;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -9,22 +10,35 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class Cics001ServiceImpl implements Cics001Service {
+  private final Cics001CustomersPort customers;
+
+  /**
+   * Standalone wiring with in-memory file adapters and default program adapters.
+   */
+  public Cics001ServiceImpl() {
+    this(new Cics001CustomersInMemoryAdapter());
+  }
+
+  @Autowired
+  public Cics001ServiceImpl(Cics001CustomersPort customers) {
+    this.customers = customers;
+  }
+
   @Override
   public Cics001DTO process(Cics001DTO input) {
       {
           Cics001DTO output = new Cics001DTO();
-          // PERFORM INITIALIZE (paragraph not found)
-          performReceiveData(input, output);
-          performProcessCustomer(input, output);
-          performSendResponse(input, output);
-          performCleanup(input, output);
-          // COBOL not translated: EXEC CICS
-          // COBOL not translated: RETURN
-          // COBOL not translated: INITIALIZE
-          output.setWsCustomerId("          ");
-          output.setWsCustomerName("                                                  ");
-          output.setWsResponse(0);
-          output.setWsMessage("                                                                                ");
+          try {
+              // PERFORM INITIALIZE (paragraph not found)
+              performReceiveData(input, output);
+              performProcessCustomer(input, output);
+              performSendResponse(input, output);
+              performCleanup(input, output);
+              output.getScreenResponse().end();
+              output.endRun();
+          } catch (Cics001DTO.ProgramExit ended) {
+              // the run ended in a performed paragraph (GOBACK, STOP RUN, XCTL or RETURN)
+          }
           return output;
       }
   }
@@ -41,11 +55,7 @@ public class Cics001ServiceImpl implements Cics001Service {
   }
     @GeneratedFrom(paragraph = "RECEIVE-DATA", lines = "40-51")
     private void performReceiveData(Cics001DTO input, Cics001DTO out) {
-        // COBOL not translated: EXEC CICS
-        // COBOL not translated: RECEIVE
-        // COBOL not translated: INTO (WS-CUSTOMER-ID)
-        // COBOL not translated: LENGTH (10)
-        // COBOL not translated: RESP (WS-RESPONSE)
+        // COBOL not translated: EXEC CICS RECEIVE INTO (WS-CUSTOMER-ID) LENGTH (10) RESP (WS-RESPONSE) END-EXEC
         if (out.getWsResponse() != 0) {
             out.setWsMessage("Error receiving data");
             performSendError(input, out);
@@ -53,30 +63,25 @@ public class Cics001ServiceImpl implements Cics001Service {
     }
     @GeneratedFrom(paragraph = "PROCESS-CUSTOMER", lines = "52-70")
     private void performProcessCustomer(Cics001DTO input, Cics001DTO out) {
-        // COBOL not translated: CUST-ID (data item not modeled)
-        // COBOL not translated: EXEC CICS
-        // READ UNKNOWN
-        // COBOL not translated: FILE('CUSTOMERS')
-        // COBOL not translated: INTO (CUSTOMER-RECORD)
-        // COBOL not translated: LENGTH (LENGTH OF CUSTOMER-RECORD)
-        // COBOL not translated: KEY (WS-CUSTOMER-ID)
-        // COBOL not translated: RESP (WS-RESPONSE)
+        out.setCustId(out.getWsCustomerId());
+        // COBOL not translated: EXEC CICS READ FILE('CUSTOMERS') INTO (CUSTOMER-RECORD) LENGTH (LENGTH OF CUSTOMER-RECORD) KEY (WS-CUSTOMER-ID) RESP (WS
         if (out.getWsResponse() == 0) {
-            // COBOL not translated: CUST-NAME (data item not modeled)
-            // COBOL not translated: STRING 'Customer: ' DELIMITED BY SIZE
-            // COBOL not translated: WS-CUSTOMER-NAME DELIMITED BY SIZE
-            // COBOL not translated: INTO WS-MESSAGE
+            out.setWsCustomerName(out.getCustName());
+            String stringValue2 = "Customer: " + out.getWsCustomerName();
+            String stringTarget2 = out.getWsMessage();
+            int stringStart2 = 0;
+            if (stringStart2 >= 0 && stringStart2 < stringTarget2.length()) {
+                int stringCount2 = Math.min(stringValue2.length(), stringTarget2.length() - stringStart2);
+                out.setWsMessage(stringTarget2.substring(0, stringStart2) + stringValue2.substring(0, stringCount2) + stringTarget2.substring(stringStart2 + stringCount2));
+            }
         } else {
             out.setWsMessage("Customer not found");
         }
     }
     @GeneratedFrom(paragraph = "SEND-RESPONSE", lines = "71-78")
     private void performSendResponse(Cics001DTO input, Cics001DTO out) {
-        // COBOL not translated: EXEC CICS
-        // COBOL not translated: SEND
-        // COBOL not translated: FROM (WS-MESSAGE)
-        // COBOL not translated: LENGTH (LENGTH OF WS-MESSAGE)
-        // COBOL not translated: RESP (WS-RESPONSE)
+        out.getScreenResponse().sendText(out.getWsMessage());
+        out.setWsResponse(0);
     }
     @GeneratedFrom(paragraph = "CLEANUP", lines = "90-94")
     private void performCleanup(Cics001DTO input, Cics001DTO out) {
@@ -87,13 +92,10 @@ public class Cics001ServiceImpl implements Cics001Service {
     }
     @GeneratedFrom(paragraph = "SEND-ERROR", lines = "79-89")
     private void performSendError(Cics001DTO input, Cics001DTO out) {
-        // COBOL not translated: EXEC CICS
-        // COBOL not translated: SEND
-        // COBOL not translated: FROM (WS-MESSAGE)
-        // COBOL not translated: LENGTH (LENGTH OF WS-MESSAGE)
-        // COBOL not translated: RESP (WS-RESPONSE)
-        // COBOL not translated: EXEC CICS
-        // COBOL not translated: RETURN
+        out.getScreenResponse().sendText(out.getWsMessage());
+        out.setWsResponse(0);
+        out.getScreenResponse().end();
+        out.endRun();
     }
 }@interface GeneratedFrom {
     String paragraph();
