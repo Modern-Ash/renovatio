@@ -1,0 +1,35 @@
+{
+  "deterministic-fallback": {
+    "cases": 6,
+    "schemaValidRate": 1.0,
+    "positiveRecall": 0.0,
+    "negativeAbstentionRate": 1.0,
+    "criticalErrors": [],
+    "p95LatencySeconds": 0.0,
+    "humanReviewSecondsPerProposal": null,
+    "humanDecisionRates": null,
+    "decision": "disabled"
+  },
+  "sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k": {
+    "cases": 6,
+    "schemaValidRate": 0.0,
+    "positiveRecall": 0.0,
+    "negativeAbstentionRate": 0.0,
+    "criticalErrors": [],
+    "p95LatencySeconds": 35.037,
+    "humanReviewSecondsPerProposal": null,
+    "humanDecisionRates": null,
+    "decision": "disabled"
+  },
+  "xmainframe-7b:q4_k_m": {
+    "cases": 6,
+    "schemaValidRate": 0.0,
+    "positiveRecall": 0.0,
+    "negativeAbstentionRate": 0.0,
+    "criticalErrors": [],
+    "p95LatencySeconds": 35.055,
+    "humanReviewSecondsPerProposal": null,
+    "humanDecisionRates": null,
+    "decision": "disabled"
+  }
+}

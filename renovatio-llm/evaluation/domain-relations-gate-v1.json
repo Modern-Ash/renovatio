@@ -1,0 +1,14 @@
+{
+  "promptId": "cobol.domain.entities.v1",
+  "gateVersion": "domain-relations-gate-v1",
+  "minimumIndependentCases": 5,
+  "maximumCriticalErrors": 0,
+  "minimumSchemaValidRate": 1.0,
+  "minimumPositiveRecall": 1.0,
+  "minimumNegativeAbstentionRate": 1.0,
+  "maximumP95LatencySeconds": 30,
+  "maximumHumanReviewSecondsPerProposal": 120,
+  "requireRecordedHumanDecisions": true,
+  "modeIfPassed": "shadow",
+  "modeIfFailed": "disabled"
+}

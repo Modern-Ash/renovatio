@@ -1,0 +1,26 @@
+{
+  "corpusSha256": "1d90de47c593845ff036a95709018d3483ecb2d008204f507429612ee5c0d575",
+  "promptSha256": "1642564144902d036c092f72c7285d465f742c991270f07a3c9574385205b7f1",
+  "schemaSha256": "d65f1ed3673988534d0a7225887e8617ab0fab71c7c84ddf8036b3b42965fcd6",
+  "gateSha256": "2a20bd278367892ca3ec79ca088b39aa0f56ba95e28fb8b401b1c40c61d10b31",
+  "timeoutSeconds": 35,
+  "maxOutputTokens": 320,
+  "temperature": 0,
+  "numGpu": 0,
+  "models": [
+    "xmainframe-7b:q4_k_m",
+    "sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k"
+  ],
+  "modelDigests": {
+    "xmainframe-7b:q4_k_m": "dd011942ce8d747c4bd9684ffc06fa8ae443f549eb36df7b14987e8ffc9d1e5e",
+    "sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k": "365db394fa2ecfc176e92afe00c9ca7fcdfd5a3b7df6ebd256f952b76087bd5e"
+  },
+  "caseIds": [
+    "carddemo-account-lookup",
+    "orders-customer-lookup",
+    "same-physical-dataset",
+    "no-move-no-link",
+    "non-key-target",
+    "ambiguous-shared-key"
+  ]
+}

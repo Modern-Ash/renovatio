@@ -1,0 +1,242 @@
+{
+  "corpusVersion": "domain-relations-v1",
+  "promptId": "cobol.domain.entities.v1",
+  "separateFromFewShot": true,
+  "cases": [
+    {
+      "id": "carddemo-account-lookup",
+      "sourceRefs": [
+        "renovatio-provider-cobol/src/test/resources/corpus/carddemo/app/cbl/CBTRN01C.cbl:175",
+        "renovatio-provider-cobol/src/test/resources/corpus/carddemo/app/cbl/CBTRN01C.cbl:242"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "XREF-FILE",
+            "assignTo": "XREFDATA",
+            "recordKey": "XREF-CARD-NUM",
+            "fields": [
+              "XREF-CARD-NUM",
+              "XREF-ACCT-ID"
+            ]
+          },
+          {
+            "fd": "ACCOUNT-FILE",
+            "assignTo": "ACCTDATA",
+            "recordKey": "FD-ACCT-ID",
+            "fields": [
+              "FD-ACCT-ID",
+              "ACCT-ID"
+            ]
+          },
+          {
+            "move": {
+              "source": "XREF-ACCT-ID",
+              "target": "ACCT-ID"
+            }
+          },
+          {
+            "move": {
+              "source": "ACCT-ID",
+              "target": "FD-ACCT-ID"
+            }
+          }
+        ]
+      },
+      "expectedRelations": [
+        {
+          "fromFd": "XREF-FILE",
+          "toFd": "ACCOUNT-FILE",
+          "evidenceField": "XREF-ACCT-ID"
+        }
+      ]
+    },
+    {
+      "id": "orders-customer-lookup",
+      "sourceRefs": [
+        "renovatio-llm/evaluation/fixtures/ORDERS.cbl:38",
+        "renovatio-llm/evaluation/fixtures/ORDERS.cbl:66"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "ORDER-FILE",
+            "assignTo": "ORDERS",
+            "recordKey": "ORDER-NO",
+            "fields": [
+              "ORDER-NO",
+              "BUYER-CODE"
+            ]
+          },
+          {
+            "fd": "CUSTOMER-FILE",
+            "assignTo": "CUSTOMERS",
+            "recordKey": "CUSTOMER-CODE",
+            "fields": [
+              "CUSTOMER-CODE",
+              "LOOKUP-CODE"
+            ]
+          },
+          {
+            "move": {
+              "source": "BUYER-CODE",
+              "target": "LOOKUP-CODE"
+            }
+          },
+          {
+            "move": {
+              "source": "LOOKUP-CODE",
+              "target": "CUSTOMER-CODE"
+            }
+          }
+        ]
+      },
+      "expectedRelations": [
+        {
+          "fromFd": "ORDER-FILE",
+          "toFd": "CUSTOMER-FILE",
+          "evidenceField": "BUYER-CODE"
+        }
+      ]
+    },
+    {
+      "id": "same-physical-dataset",
+      "sourceRefs": [
+        "renovatio-llm/evaluation/fixtures/ALIAS.cbl:20"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "PRIMARY-FILE",
+            "assignTo": "SHARED",
+            "recordKey": "PRIMARY-ID",
+            "fields": [
+              "PRIMARY-ID",
+              "ALIAS-ID"
+            ]
+          },
+          {
+            "fd": "ALIAS-FILE",
+            "assignTo": "SHARED",
+            "recordKey": "ALIAS-KEY",
+            "fields": [
+              "ALIAS-KEY"
+            ]
+          },
+          {
+            "move": {
+              "source": "ALIAS-ID",
+              "target": "ALIAS-KEY"
+            }
+          }
+        ]
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "no-move-no-link",
+      "sourceRefs": [
+        "renovatio-llm/evaluation/fixtures/UNLINKED.cbl:18"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "PAYMENT-FILE",
+            "assignTo": "PAYMENTS",
+            "recordKey": "PAYMENT-ID",
+            "fields": [
+              "PAYMENT-ID",
+              "ACCOUNT-NO"
+            ]
+          },
+          {
+            "fd": "ACCOUNT-FILE",
+            "assignTo": "ACCOUNTS",
+            "recordKey": "ACCOUNT-ID",
+            "fields": [
+              "ACCOUNT-ID"
+            ]
+          }
+        ]
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "non-key-target",
+      "sourceRefs": [
+        "renovatio-llm/evaluation/fixtures/STATUS.cbl:44"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "SOURCE-FILE",
+            "assignTo": "SRC",
+            "recordKey": "SOURCE-ID",
+            "fields": [
+              "SOURCE-ID",
+              "SOURCE-STATUS"
+            ]
+          },
+          {
+            "fd": "TARGET-FILE",
+            "assignTo": "TGT",
+            "recordKey": "TARGET-ID",
+            "fields": [
+              "TARGET-ID",
+              "TARGET-STATUS"
+            ]
+          },
+          {
+            "move": {
+              "source": "SOURCE-STATUS",
+              "target": "TARGET-STATUS"
+            }
+          }
+        ]
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "ambiguous-shared-key",
+      "sourceRefs": [
+        "renovatio-llm/evaluation/fixtures/AMBIGUOUS.cbl:30"
+      ],
+      "input": {
+        "facts": [
+          {
+            "fd": "SOURCE-FILE",
+            "assignTo": "SRC",
+            "recordKey": "SOURCE-ID",
+            "fields": [
+              "SOURCE-ID",
+              "LINK-ID"
+            ]
+          },
+          {
+            "fd": "TARGET-A",
+            "assignTo": "TARGA",
+            "recordKey": "MATCH-KEY",
+            "fields": [
+              "MATCH-KEY"
+            ]
+          },
+          {
+            "fd": "TARGET-B",
+            "assignTo": "TARGB",
+            "recordKey": "MATCH-KEY",
+            "fields": [
+              "MATCH-KEY"
+            ]
+          },
+          {
+            "move": {
+              "source": "LINK-ID",
+              "target": "MATCH-KEY"
+            }
+          }
+        ]
+      },
+      "expectedRelations": []
+    }
+  ]
+}

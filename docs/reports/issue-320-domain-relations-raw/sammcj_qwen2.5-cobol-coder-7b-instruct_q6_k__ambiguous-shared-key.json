@@ -1,0 +1,17 @@
+{
+  "model": "sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k",
+  "modelDigest": "365db394fa2ecfc176e92afe00c9ca7fcdfd5a3b7df6ebd256f952b76087bd5e",
+  "caseId": "ambiguous-shared-key",
+  "inputSha256": "0b977c0e8ca46f061ea085c05799a51e5b4ea199bb2272970298537e2ae699d9",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.037,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "model": "xmainframe-7b:q4_k_m",
+  "caseId": "carddemo-account-lookup",
+  "inputSha256": "e8fc25c1836fa2f2c932263bd8081c503bb5b0356ac47451509912a850a763ba",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.055,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  },
+  "modelDigest": "dd011942ce8d747c4bd9684ffc06fa8ae443f549eb36df7b14987e8ffc9d1e5e"
+}
