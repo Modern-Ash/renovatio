@@ -845,6 +845,9 @@
 .renovatio-relation-correction { display: grid; gap: 7px; }
 .renovatio-relation-correction label { display: grid; gap: 3px; }
 .renovatio-source-location { border-left: 3px solid #f5c542; padding: 6px 9px; }
+.renovatio-source-excerpt { overflow: auto; max-height: 260px; padding: 10px; background: rgba(0, 0, 0, 0.28); }
+.renovatio-source-excerpt span { display: block; }
+.renovatio-source-excerpt .is-focused { background: rgba(245, 197, 66, 0.2); color: #fff; }
 
 .renovatio-domain-class-storage {
     border-bottom: 1px solid rgba(238, 248, 245, 0.12);

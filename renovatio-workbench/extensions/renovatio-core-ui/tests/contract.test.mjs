@@ -394,6 +394,7 @@ test('routes governed relation evidence and decisions through the Domain review 
     assert.match(shell, /editedRelation: action === 'edited'/);
     assert.match(shell, /suggestion\.status === 'stale'/);
     assert.match(shell, /this\.selectedSourceLine = line/);
+    assert.match(shell, /source-explorer\/excerpt/);
 });
 
 test('surfaces governed data migration planning and change-set generation (issue #271)', () => {

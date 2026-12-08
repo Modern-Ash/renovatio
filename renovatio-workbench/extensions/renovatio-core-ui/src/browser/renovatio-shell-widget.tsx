@@ -90,6 +90,7 @@ type SourceSymbol = { id: string; kind: string; name: string; line: number; colu
 type SourceDiagnostic = { severity: string; message: string; line: number };
 type SourceFile = { id: string; name: string; kind: string; path: string; hash: string; encoding: string; analysisStatus: string; symbols: SourceSymbol[]; diagnostics: SourceDiagnostic[] };
 type SourceExplorer = { files: SourceFile[]; datasets: Array<{ id: string; name: string; referencedBy: string[] }> };
+type SourceExcerpt = { path: string; focusedLine: number; lines: Array<{ number: number; text: string }> };
 type AreaState = 'idle' | 'loading' | 'ready' | 'empty' | 'permission-denied' | 'error';
 export type DomainEvidence = { sourceRef: string; provenance: string; rationale: string };
 export type DomainProperty = { name: string; type: string; required: boolean; evidence: DomainEvidence[]; isKey?: boolean; columnName?: string | null; sourceColumn?: string | null; sourceDataset?: string | null };
@@ -183,6 +184,8 @@ export class RenovatioShellWidget extends ReactWidget {
     protected sourceExplorerState: AreaState = 'idle';
     protected selectedSourceFileId: string | null = null;
     protected selectedSourceLine: number | null = null;
+    protected sourceExcerpt?: SourceExcerpt;
+    protected sourceExcerptState: AreaState = 'idle';
     protected symbolSearch = '';
     protected domain?: DomainModelView;
     protected domainCanModify = false;
@@ -1371,11 +1374,26 @@ export class RenovatioShellWidget extends ReactWidget {
         const file = this.sourceExplorer?.files.find(candidate => candidate.id === fileRef || candidate.path === fileRef || candidate.name === fileRef);
         const line = sourceRef.match(/:(\d+)$/);
         this.selectedSourceLine = line ? Number(line[1]) : null;
+        this.sourceExcerpt = undefined;
+        this.sourceExcerptState = this.selectedSourceLine && file ? 'loading' : 'idle';
         this.activeArea = 'project';
         if (file) this.selectedSourceFileId = file.id;
         this.symbolSearch = sourceRef.includes('#') ? sourceRef.slice(sourceRef.indexOf('#') + 1) : '';
         this.persistShellState();
         void this.persistContext();
+        if (file && this.selectedSourceLine) void this.loadSourceExcerpt(file.path, this.selectedSourceLine);
+        this.update();
+    }
+
+    protected async loadSourceExcerpt(path: string, line: number): Promise<void> {
+        try {
+            const params = new URLSearchParams({ path, line: String(line) });
+            const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(this.selectedProject)}/workbench/source-explorer/excerpt?${params}`);
+            if (this.selectedSourceLine !== line || this.sourceExplorer?.files.find(file => file.id === this.selectedSourceFileId)?.path !== path) return;
+            if (response.status === 401 || response.status === 403) this.sourceExcerptState = 'permission-denied';
+            else if (!response.ok) this.sourceExcerptState = 'error';
+            else { this.sourceExcerpt = await response.json() as SourceExcerpt; this.sourceExcerptState = 'ready'; }
+        } catch { this.sourceExcerptState = 'error'; }
         this.update();
     }
 
@@ -1587,6 +1605,10 @@ export class RenovatioShellWidget extends ReactWidget {
                 </nav>
                 <div className='renovatio-source-detail'>
                     {this.selectedSourceLine && file && <p role='status' className='renovatio-source-location'>COBOL evidence: {file.path}:{this.selectedSourceLine}{file.symbols.some(symbol => symbol.line === this.selectedSourceLine) ? ` · ${file.symbols.filter(symbol => symbol.line === this.selectedSourceLine).map(symbol => symbol.name).join(', ')}` : ''}</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'loading' && <p role='status'>Loading COBOL evidence…</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'error' && <p role='status'>COBOL excerpt unavailable. Reload the project and try again.</p>}
+                    {this.selectedSourceLine && this.sourceExcerptState === 'permission-denied' && <p role='status'>You do not have permission to view this source excerpt.</p>}
+                    {file && this.sourceExcerpt?.path === file.path && this.sourceExcerptState === 'ready' && <pre className='renovatio-source-excerpt' aria-label={`COBOL source around line ${this.sourceExcerpt.focusedLine}`}>{this.sourceExcerpt.lines.map(entry => <span key={entry.number} className={entry.number === this.sourceExcerpt?.focusedLine ? 'is-focused' : undefined}>{String(entry.number).padStart(5, ' ')}  {entry.text}{'\n'}</span>)}</pre>}
                     <label>Symbol search
                         <input type='search' value={this.symbolSearch} onChange={event => this.updateSymbolSearch(event)} aria-label='Search symbols and references' />
                     </label>

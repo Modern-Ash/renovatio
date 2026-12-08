@@ -185,6 +185,13 @@ public class WorkbenchProjectController {
         if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok(sourceExplorer.summary(projectId));
     }
+    @GetMapping("/source-explorer/excerpt") public ResponseEntity<WorkbenchSourceExplorerService.SourceExcerpt> sourceExcerpt(
+            @PathVariable String projectId, @RequestParam String path, @RequestParam int line,
+            @RequestHeader(value = "X-Role", required = false) String role) throws Exception {
+        if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        try { return ResponseEntity.ok(sourceExplorer.excerpt(projectId, path, line)); }
+        catch (IllegalArgumentException exception) { return ResponseEntity.badRequest().build(); }
+    }
     @GetMapping("/domain-model") public ResponseEntity<WorkbenchDomainModelDto> domainModel(@PathVariable String projectId, @RequestHeader(value = "X-Role", required = false) String role) {
         if (!canViewDomain(role)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         return ResponseEntity.ok().header("X-Can-Modify-Domain-Model", Boolean.toString(canModify(role)))
