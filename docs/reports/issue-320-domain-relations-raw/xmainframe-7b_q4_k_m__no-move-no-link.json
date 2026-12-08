@@ -1,0 +1,17 @@
+{
+  "model": "xmainframe-7b:q4_k_m",
+  "caseId": "no-move-no-link",
+  "inputSha256": "3c34f1d090812e6dc37f6e6fc069d44ae7d65ba71e740d76778d63f021dcf012",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.035,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  },
+  "modelDigest": "dd011942ce8d747c4bd9684ffc06fa8ae443f549eb36df7b14987e8ffc9d1e5e"
+}

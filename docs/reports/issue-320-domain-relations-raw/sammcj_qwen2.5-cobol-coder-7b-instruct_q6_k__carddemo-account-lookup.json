@@ -1,0 +1,17 @@
+{
+  "model": "sammcj/qwen2.5-cobol-coder-7b-instruct:q6_k",
+  "caseId": "carddemo-account-lookup",
+  "inputSha256": "e8fc25c1836fa2f2c932263bd8081c503bb5b0356ac47451509912a850a763ba",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.036,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  },
+  "modelDigest": "365db394fa2ecfc176e92afe00c9ca7fcdfd5a3b7df6ebd256f952b76087bd5e"
+}

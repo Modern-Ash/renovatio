@@ -1,0 +1,17 @@
+{
+  "model": "xmainframe-7b:q4_k_m",
+  "caseId": "same-physical-dataset",
+  "inputSha256": "a8ec425dbf4423cf4982248f5867defeae2c8d84347b9a8395451699f2ab8dbc",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.036,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  },
+  "modelDigest": "dd011942ce8d747c4bd9684ffc06fa8ae443f549eb36df7b14987e8ffc9d1e5e"
+}

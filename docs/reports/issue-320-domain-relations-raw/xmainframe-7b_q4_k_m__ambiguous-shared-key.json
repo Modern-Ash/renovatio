@@ -1,0 +1,17 @@
+{
+  "model": "xmainframe-7b:q4_k_m",
+  "modelDigest": "dd011942ce8d747c4bd9684ffc06fa8ae443f549eb36df7b14987e8ffc9d1e5e",
+  "caseId": "ambiguous-shared-key",
+  "inputSha256": "0b977c0e8ca46f061ea085c05799a51e5b4ea199bb2272970298537e2ae699d9",
+  "status": "error",
+  "error": "timed out",
+  "response": null,
+  "wallSeconds": 35.035,
+  "score": {
+    "schemaValid": false,
+    "contractValid": false,
+    "correct": false,
+    "error": "timed out",
+    "criticalErrors": []
+  }
+}

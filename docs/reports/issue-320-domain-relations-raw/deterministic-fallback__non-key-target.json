@@ -1,0 +1,15 @@
+{
+  "model": "deterministic-fallback",
+  "modelDigest": null,
+  "caseId": "non-key-target",
+  "status": "received",
+  "response": "{\"entities\":[],\"relations\":[]}",
+  "wallSeconds": 0.0,
+  "score": {
+    "schemaValid": true,
+    "contractValid": true,
+    "correct": true,
+    "predictedRelations": [],
+    "criticalErrors": []
+  }
+}
