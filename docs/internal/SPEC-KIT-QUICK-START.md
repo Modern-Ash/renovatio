@@ -184,7 +184,7 @@ jira_project: "RENO"
 jira_sprint: "Sprint 1"
 ```
 
-> **💡 Tip**: Consulta [JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md) para aprender a usar Jira tickets en tus specs.
+> **💡 Tip**: Consulta [JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md) para aprender a usar Jira tickets en tus specs.
 
 ### Ejecutar secuencia de herramientas
 
@@ -381,10 +381,10 @@ curl -H "Authorization: token $GITHUB_TOKEN" \
 
 ## 📖 Más información
 
-- **[EXPLICACION-SPEC-KIT.md](./EXPLICACION-SPEC-KIT.md)** - Explicación completa y propuestas de mejora
-- **[spec-kit-integracion.md](./spec-kit-integracion.md)** - Guía detallada de integración
-- **[JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)** - 🆕 Integración Jira-GitHub en spec-driven workflow
-- **[specs/ejemplos/](./specs/ejemplos/)** - Especificaciones de ejemplo
+- **[EXPLICACION-SPEC-KIT.md](EXPLICACION-SPEC-KIT.md)** - Explicación completa y propuestas de mejora
+- **[spec-kit-integracion.md](../spec-kit-integracion.md)** - Guía detallada de integración
+- **[JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)** - 🆕 Integración Jira-GitHub en spec-driven workflow
+- **[specs/ejemplos/](../specs/ejemplos)** - Especificaciones de ejemplo
 - **[GitHub Spec Kit oficial](https://github.com/github/spec-kit)** - Repositorio y documentación
 
 ---

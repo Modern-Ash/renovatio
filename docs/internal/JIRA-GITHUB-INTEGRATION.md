@@ -378,7 +378,7 @@ graph TD
 
 ### Ejemplo 1: Spec completa con Jira
 
-Ver: [docs/specs/ejemplos/migracion-cobol-jira.md](./specs/ejemplos/migracion-cobol-jira.md)
+Ver: [docs/specs/ejemplos/migracion-cobol-jira.md](../specs/ejemplos/migracion-cobol-jira.md)
 
 ### Ejemplo 2: Smart commits en acción
 
@@ -484,9 +484,9 @@ git commit -m "RENO-210 #close Parser integrado exitosamente"
 
 ### Documentación Renovatio
 
-- [renovatio-spec-template.md](./specs/renovatio-spec-template.md) - Plantilla con soporte Jira
-- [SPEC-KIT-QUICK-START.md](./SPEC-KIT-QUICK-START.md) - Guía rápida Spec Kit
-- [EXPLICACION-SPEC-KIT.md](./EXPLICACION-SPEC-KIT.md) - Explicación completa
+- [renovatio-spec-template.md](../specs/renovatio-spec-template.md) - Plantilla con soporte Jira
+- [SPEC-KIT-QUICK-START.md](SPEC-KIT-QUICK-START.md) - Guía rápida Spec Kit
+- [EXPLICACION-SPEC-KIT.md](EXPLICACION-SPEC-KIT.md) - Explicación completa
 
 ### Herramientas útiles
 
@@ -510,7 +510,7 @@ El repositorio Renovatio ya tiene todo lo necesario:
 
 **Próximos pasos:**
 1. Configura tu proyecto en Jira (key: RENO)
-2. Usa la plantilla actualizada: [renovatio-spec-template.md](./specs/renovatio-spec-template.md)
+2. Usa la plantilla actualizada: [renovatio-spec-template.md](../specs/renovatio-spec-template.md)
 3. Crea tu primera spec con referencias Jira
 4. Sigue los ejemplos de smart commits
 5. Disfruta de la sincronización automática

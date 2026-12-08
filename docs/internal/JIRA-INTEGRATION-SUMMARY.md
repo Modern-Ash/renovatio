@@ -14,7 +14,7 @@ El repositorio Renovatio ahora tiene soporte completo para referenciar y usar ti
 ## 🎯 Lo que se implementó
 
 ### 1. **Guía completa de integración**
-📄 **[docs/JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)**
+📄 **[docs/JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)**
 
 Esta guía incluye:
 - ✅ Configuración inicial de Jira-GitHub
@@ -25,7 +25,7 @@ Esta guía incluye:
 - ✅ Troubleshooting
 
 ### 2. **Plantilla actualizada con soporte Jira**
-📄 **[docs/specs/renovatio-spec-template.md](./specs/renovatio-spec-template.md)**
+📄 **[docs/specs/renovatio-spec-template.md](../specs/renovatio-spec-template.md)**
 
 Cambios:
 - ✅ Metadatos Jira en frontmatter (epic, story, tasks)
@@ -34,7 +34,7 @@ Cambios:
 - ✅ Checklist de sincronización Jira-GitHub
 
 ### 3. **Ejemplo completo con Jira**
-📄 **[docs/specs/ejemplos/migracion-cobol-jira.md](./specs/ejemplos/migracion-cobol-jira.md)**
+📄 **[docs/specs/ejemplos/migracion-cobol-jira.md](../specs/ejemplos/migracion-cobol-jira.md)**
 
 Un ejemplo real de especificación mostrando:
 - ✅ Epic, Stories y Tasks en Jira
@@ -44,7 +44,7 @@ Un ejemplo real de especificación mostrando:
 - ✅ Sprint planning integrado
 
 ### 4. **GitHub Actions para sincronización automática**
-📄 **[.github/workflows/jira-sync.yml](../.github/workflows/jira-sync.yml)**
+📄 **[.github/workflows/jira-sync.yml](../../.github/workflows/jira-sync.yml)**
 
 Workflow que automáticamente:
 - ✅ Detecta tickets Jira en PRs/issues
@@ -55,11 +55,11 @@ Workflow que automáticamente:
 
 ### 5. **Documentación actualizada**
 Todos los documentos de Spec Kit fueron actualizados:
-- ✅ [SPEC-KIT-QUICK-START.md](./SPEC-KIT-QUICK-START.md) - Ahora incluye ejemplos Jira
-- ✅ [EXPLICACION-SPEC-KIT.md](./EXPLICACION-SPEC-KIT.md) - Nueva sección sobre Jira
-- ✅ [specs/INDEX.md](./specs/INDEX.md) - Referencia a guía Jira
-- ✅ [README.md](../README.md) - Link a guía de integración
-- ✅ [ejemplos/README.md](./specs/ejemplos/README.md) - Nuevo ejemplo con Jira
+- ✅ [SPEC-KIT-QUICK-START.md](SPEC-KIT-QUICK-START.md) - Ahora incluye ejemplos Jira
+- ✅ [EXPLICACION-SPEC-KIT.md](EXPLICACION-SPEC-KIT.md) - Nueva sección sobre Jira
+- ✅ [specs/INDEX.md](../specs/INDEX.md) - Referencia a guía Jira
+- ✅ [README.md](../../README.md) - Link a guía de integración
+- ✅ [ejemplos/README.md](../specs/ejemplos/README.md) - Nuevo ejemplo con Jira
 
 ---
 
@@ -125,16 +125,16 @@ El workflow automáticamente:
 
 | Recurso | Descripción |
 |---------|-------------|
-| **[JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)** | 📖 Guía completa (50+ páginas) |
-| **[migracion-cobol-jira.md](./specs/ejemplos/migracion-cobol-jira.md)** | 🎯 Ejemplo real completo |
-| **[renovatio-spec-template.md](./specs/renovatio-spec-template.md)** | 📝 Plantilla actualizada |
-| **[jira-sync.yml](./.github/workflows/jira-sync.yml)** | 🤖 Workflow de automatización |
+| **[JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)** | 📖 Guía completa (50+ páginas) |
+| **[migracion-cobol-jira.md](../specs/ejemplos/migracion-cobol-jira.md)** | 🎯 Ejemplo real completo |
+| **[renovatio-spec-template.md](../specs/renovatio-spec-template.md)** | 📝 Plantilla actualizada |
+| **[jira-sync.yml](../../.github/workflows/jira-sync.yml)** | 🤖 Workflow de automatización |
 
 ---
 
 ## ✅ Checklist para empezar
 
-- [ ] Leer [JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)
+- [ ] Leer [JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)
 - [ ] Verificar que la app GitHub-Jira esté instalada (Settings > Integrations)
 - [ ] Configurar proyecto Jira (key sugerido: `RENO`)
 - [ ] Copiar plantilla: `cp docs/specs/renovatio-spec-template.md docs/specs/activas/mi-proyecto.md`
@@ -232,8 +232,8 @@ Ahora puedes:
 
 ## 📞 Preguntas o problemas
 
-- 📖 Lee la guía completa: [JIRA-GITHUB-INTEGRATION.md](./JIRA-GITHUB-INTEGRATION.md)
-- 🎯 Revisa el ejemplo: [migracion-cobol-jira.md](./specs/ejemplos/migracion-cobol-jira.md)
+- 📖 Lee la guía completa: [JIRA-GITHUB-INTEGRATION.md](JIRA-GITHUB-INTEGRATION.md)
+- 🎯 Revisa el ejemplo: [migracion-cobol-jira.md](../specs/ejemplos/migracion-cobol-jira.md)
 - 🐛 Abre un issue en GitHub
 - 💬 Consulta la sección de troubleshooting en la guía
 

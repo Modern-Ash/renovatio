@@ -164,9 +164,9 @@ renovatio:
 
 ## 📚 Recursos adicionales
 
-- **[JIRA-GITHUB-INTEGRATION.md](../../JIRA-GITHUB-INTEGRATION.md)** 🆕 - Guía completa de integración Jira
+- **[JIRA-GITHUB-INTEGRATION.md](../../internal/JIRA-GITHUB-INTEGRATION.md)** 🆕 - Guía completa de integración Jira
 - [Guía de integración Spec Kit](../../spec-kit-integracion.md)
-- [Explicación completa de Spec Kit](../../EXPLICACION-SPEC-KIT.md)
+- [Explicación completa de Spec Kit](../../internal/EXPLICACION-SPEC-KIT.md)
 - [Plantilla base](../renovatio-spec-template.md)
 - [README principal](../../../README.md)
 
