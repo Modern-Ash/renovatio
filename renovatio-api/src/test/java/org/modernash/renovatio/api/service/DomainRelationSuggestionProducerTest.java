@@ -107,6 +107,27 @@ class DomainRelationSuggestionProducerTest {
         assertThat(conflicted.diagnostics()).anyMatch(value -> value.contains("RevisionConflictException"));
     }
 
+    @Test
+    void truncatedMaliciousAndUnavailableCacheResultsRemainDiagnosticsOnly() throws Exception {
+        var candidate = candidate();
+        var prepared = runtime.prepare("cobol.domain.entities.v1", candidate.input(), "ollama", "model");
+        var truncated = json.readTree("{\"entities\":[]}");
+        var malicious = json.readTree(validOutput().toString().replace("XREF-ACCT-ID\",\"cardinality",
+                "UNVERIFIED-FIELD\",\"cardinality"));
+        for (JsonNode output : List.of(truncated, malicious)) {
+            var result = producer.processCandidates("project", 3, List.of(candidate), runtime,
+                    ignored -> Optional.of(envelope(prepared, output, ResultDisposition.MODEL_SUCCESS, true)),
+                    new HashSet<>());
+            assertThat(result.queued()).isZero();
+            assertThat(result.diagnostics()).anyMatch(value -> value.startsWith("RELATION_PROPOSAL_REJECTED:"));
+        }
+        var unavailable = producer.processCandidates("project", 3, List.of(candidate), runtime,
+                ignored -> { throw new IllegalStateException("cache unavailable"); }, new HashSet<>());
+        assertThat(unavailable.queued()).isZero();
+        assertThat(unavailable.diagnostics()).anyMatch(value -> value.contains("IllegalStateException"));
+        verify(domain, never()).queueRelationProposal(any(), eq(3L), any());
+    }
+
     private DomainRelationFactExtractor.Candidate candidate() throws Exception {
         JsonNode input = json.readTree("""
                 {"facts":[
