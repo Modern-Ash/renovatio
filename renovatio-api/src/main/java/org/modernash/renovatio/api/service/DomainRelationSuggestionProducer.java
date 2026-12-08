@@ -61,6 +61,12 @@ public class DomainRelationSuggestionProducer {
         return produce(projectId, workspaceRoot, programs, Map.of());
     }
 
+    public boolean isEnabledFor(String projectId) {
+        return enabledProjects.contains(projectId)
+                && DomainRelationSuggestionAdapter.PROMPT_ID.equals(promptId)
+                && !provider.isBlank() && !model.isBlank() && !modelRevision.isBlank();
+    }
+
     public Map<String, String> snapshotSources(String projectId, Path root) {
         if (!enabledProjects.contains(projectId) || !DomainRelationSuggestionAdapter.PROMPT_ID.equals(promptId))
             return Map.of();

@@ -859,6 +859,11 @@ public class JavaGenerationService {
     }
 
     private SemanticProgram semanticProgram(Path source, NqlQuery query, Workspace workspace) throws Exception {
+        return semanticProgram(source, query, workspace, false);
+    }
+
+    private SemanticProgram semanticProgram(Path source, NqlQuery query, Workspace workspace,
+            boolean includeFieldFlows) throws Exception {
         Path root = Paths.get(workspace.getPath()).toAbsolutePath().normalize();
         Path normalizedSource = source.toAbsolutePath().normalize();
         String relative = root.relativize(normalizedSource).toString().replace('\\', '/');
@@ -866,8 +871,11 @@ public class JavaGenerationService {
         CobolIntermediateModel model = intermediateModelService.parse(normalizedSource);
         AnnotatedContextResolver.Resolution annotated = annotatedContextResolver.resolve(
                 new AnnotatedContextResolver.Request(Optional.empty(), Optional.empty(), normalizedSource), model);
-        return semanticProjector.project(model, relative, bytes,
-                Optional.ofNullable(resolveDialect(query, workspace)), annotated.context());
+        return includeFieldFlows
+                ? semanticProjector.projectForRelationSuggestions(model, relative, bytes,
+                        Optional.ofNullable(resolveDialect(query, workspace)), annotated.context())
+                : semanticProjector.project(model, relative, bytes,
+                        Optional.ofNullable(resolveDialect(query, workspace)), annotated.context());
     }
 
     /**
@@ -880,6 +888,15 @@ public class JavaGenerationService {
         List<SemanticProgram> result = new ArrayList<>();
         for (Path source : parsingService.findCobolSourceFiles(root).stream().sorted().toList()) {
             result.add(semanticProgram(source, query, workspace));
+        }
+        return List.copyOf(result);
+    }
+
+    public List<SemanticProgram> relationSuggestionPrograms(NqlQuery query, Workspace workspace) throws Exception {
+        Path root = workspaceRoot(workspace);
+        List<SemanticProgram> result = new ArrayList<>();
+        for (Path source : parsingService.findCobolSourceFiles(root).stream().sorted().toList()) {
+            result.add(semanticProgram(source, query, workspace, true));
         }
         return List.copyOf(result);
     }

@@ -193,6 +193,10 @@ public class CobolLanguageProvider extends BaseLanguageProvider {
         return javaGenerationService.semanticPrograms(query, workspace);
     }
 
+    public List<SemanticProgram> relationSuggestionPrograms(NqlQuery query, Workspace workspace) throws Exception {
+        return javaGenerationService.relationSuggestionPrograms(query, workspace);
+    }
+
     public Optional<StubResult> generateStubs(NqlQuery query, Workspace workspace,
                                               MigrationProfiles.EffectiveProfile effective) {
         try {

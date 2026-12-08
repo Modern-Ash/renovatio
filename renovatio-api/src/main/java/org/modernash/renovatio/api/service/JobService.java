@@ -251,8 +251,16 @@ public class JobService {
                 dataAccessService.classifyFromPrograms(semanticPrograms,
                         decisionLayerService.effective(entity.getProjectId()));
         WorkbenchDomainModelDtoSeed domainSeed = seedDomainModel(entity.getProjectId(), semanticPrograms);
+        List<org.modernash.renovatio.semantic.ir.SemanticProgram> relationPrograms = semanticPrograms;
+        if (relationSuggestionProducer.isEnabledFor(entity.getProjectId())) {
+            try {
+                relationPrograms = cobolLanguageProvider.relationSuggestionPrograms(query, workspace);
+            } catch (Exception exception) {
+                throw new IllegalStateException("Failed to project COBOL relation evidence", exception);
+            }
+        }
         DomainRelationSuggestionProducer.Summary relationSuggestions = relationSuggestionProducer.produce(
-                entity.getProjectId(), workspaceRoot, semanticPrograms, relationSourceSnapshot);
+                entity.getProjectId(), workspaceRoot, relationPrograms, relationSourceSnapshot);
 
         Map<String, Object> response = new java.util.LinkedHashMap<>();
         response.put("status", "completed");

@@ -16,3 +16,5 @@ The producer snapshots source and copybook hashes before semantic projection, th
 Only an envelope found through the committed cache index and verified promotion manifest can reach `adaptCommitted`. The producer never constructs or invokes an LLM provider. A cache miss, invalid output, stale source or concurrent Domain revision leaves the Domain Model untouched and records a diagnostic in the analyze job result under `relationSuggestions`. Studio shows those diagnostics on the Analysis surface and links to Domain review when proposals were queued. The default disabled path returns the same deterministic model and generated artifacts as before.
 
 For browser-uploaded temporary workspaces, queueing succeeds only if the persistent project workspace has the same referenced relative paths and file hashes. Otherwise the source fingerprint check fails closed.
+
+MOVE field flows are projected only for enabled, fully configured suggestion runs. The ordinary semantic projection and deterministic Domain Model remain unchanged when suggestions are disabled.

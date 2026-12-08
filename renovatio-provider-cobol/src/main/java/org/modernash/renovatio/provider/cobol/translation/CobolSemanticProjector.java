@@ -54,6 +54,16 @@ public final class CobolSemanticProjector {
 
     public SemanticProgram project(CobolIntermediateModel model, String sourcePath, byte[] sourceBytes,
                                    Optional<String> dialect, Optional<AnnotatedCobolContext> annotatedContext) {
+        return projectInternal(model, sourcePath, sourceBytes, dialect, annotatedContext, false);
+    }
+
+    public SemanticProgram projectForRelationSuggestions(CobolIntermediateModel model, String sourcePath,
+            byte[] sourceBytes, Optional<String> dialect, Optional<AnnotatedCobolContext> annotatedContext) {
+        return projectInternal(model, sourcePath, sourceBytes, dialect, annotatedContext, true);
+    }
+
+    private SemanticProgram projectInternal(CobolIntermediateModel model, String sourcePath, byte[] sourceBytes,
+            Optional<String> dialect, Optional<AnnotatedCobolContext> annotatedContext, boolean includeFieldFlows) {
         Objects.requireNonNull(model, "model");
         byte[] bytes = Objects.requireNonNull(sourceBytes, "sourceBytes").clone();
         String programId = model.getProgramId();
@@ -129,6 +139,12 @@ public final class CobolSemanticProjector {
                 dialect == null ? Optional.empty() : dialect, evidence);
 
         Projection projection = statements(model, programSpan, typeIdsByName);
+        Map<String, Long> nameCounts = model.getDataItems().stream().collect(java.util.stream.Collectors.groupingBy(
+                item -> item.name().toUpperCase(Locale.ROOT), java.util.stream.Collectors.counting()));
+        Map<String, String> uniqueTypeIds = new HashMap<>(typeIdsByName);
+        uniqueTypeIds.keySet().removeIf(name -> nameCounts.getOrDefault(name, 0L) != 1L);
+        List<SemanticProgram.FieldFlow> fieldFlows = includeFieldFlows
+                ? fieldFlows(model, sourcePath, bytes, uniqueTypeIds) : List.of();
         List<SemanticProgram.IoOperation> ioOperations = new ArrayList<>(projection.io());
         projectCics(programId, new String(bytes, StandardCharsets.UTF_8), programSpan, ioOperations);
         int dataset = 0;
@@ -142,7 +158,7 @@ public final class CobolSemanticProjector {
 
         return new SemanticProgram("1", SemanticProgram.Header.create(programId,
                 SemanticProgram.NodeKind.PROGRAM, "program", programSpan), programId, provenance, types, intents,
-                projection.effects(), ioOperations, controlFlow, projection.unclassified());
+                projection.effects(), ioOperations, controlFlow, projection.unclassified(), fieldFlows);
     }
 
     private static void projectCics(String programId, String source, SourceSpan span,
@@ -208,6 +224,68 @@ public final class CobolSemanticProjector {
                         entry.getKey(), sequence, effects, io, residual, fileToRecordMapping, fileKeyFields,
                         fileAssignTarget));
         return new Projection(effects, io, residual);
+    }
+
+    private List<SemanticProgram.FieldFlow> fieldFlows(CobolIntermediateModel model, String sourcePath,
+                                                        byte[] bytes, Map<String, String> uniqueTypeIds) {
+        List<SemanticProgram.FieldFlow> flows = new ArrayList<>();
+        String source = new String(bytes, StandardCharsets.UTF_8);
+        int[] ordinal = {0};
+        model.getParagraphs().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->
+                collectFieldFlows(model.getProgramId(), entry.getValue().statements(), sourcePath,
+                        source, uniqueTypeIds, ordinal, flows));
+        return flows;
+    }
+
+    private void collectFieldFlows(String programId, List<CobolStatement> statements, String sourcePath,
+                                   String source, Map<String, String> uniqueTypeIds, int[] ordinal,
+                                   List<SemanticProgram.FieldFlow> flows) {
+        for (CobolStatement statement : statements) {
+            if (statement instanceof MoveStatement move) {
+                String from = move.source().trim().toUpperCase(Locale.ROOT);
+                String to = move.target().trim().toUpperCase(Locale.ROOT);
+                if (DATA_REFERENCE.matcher(from).matches() && DATA_REFERENCE.matcher(to).matches()
+                        && uniqueTypeIds.containsKey(from) && uniqueTypeIds.containsKey(to)) {
+                    SourceSpan location = moveLocation(sourcePath, source, from, to);
+                    if (location != null) flows.add(new SemanticProgram.FieldFlow(
+                            SemanticProgram.Header.create(programId, SemanticProgram.NodeKind.FIELD_FLOW,
+                                    "move:" + ordinal[0]++, location), uniqueTypeIds.get(from), uniqueTypeIds.get(to)));
+                }
+            } else if (statement instanceof FileOperationStatement file) {
+                collectFieldFlows(programId, file.exceptionStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+                collectFieldFlows(programId, file.normalStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+            } else if (statement instanceof CallStatement call) {
+                collectFieldFlows(programId, call.exceptionStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+                collectFieldFlows(programId, call.normalStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+            } else if (statement instanceof org.modernash.renovatio.cobol.ir.model.PerformStatement perform
+                    && perform.isInline()) {
+                collectFieldFlows(programId, perform.inlineBody(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+            } else if (statement instanceof IfStatement branch) {
+                collectFieldFlows(programId, branch.thenStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+                collectFieldFlows(programId, branch.elseStatements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+            } else if (statement instanceof EvaluateStatement evaluate) {
+                for (EvaluateStatement.EvaluateWhenBranch branch : evaluate.branches())
+                    collectFieldFlows(programId, branch.statements(), sourcePath, source, uniqueTypeIds, ordinal, flows);
+            }
+        }
+    }
+
+    private SourceSpan moveLocation(String sourcePath, String source, String from, String to) {
+        Pattern pattern = Pattern.compile("(?i)\\bMOVE\\s+" + Pattern.quote(from)
+                + "\\s+TO\\s+" + Pattern.quote(to) + "\\b");
+        Matcher matcher = pattern.matcher(source);
+        while (matcher.find()) {
+            int start = matcher.start();
+            int lineStart = source.lastIndexOf('\n', start - 1) + 1;
+            String lineText = source.substring(lineStart, start);
+            if (lineText.length() >= 7 && (lineText.charAt(6) == '*' || lineText.charAt(6) == '/')) continue;
+            int line = (int) source.substring(0, start).chars().filter(value -> value == '\n').count() + 1;
+            int column = start - lineStart + 1;
+            int endLine = (int) source.substring(0, matcher.end()).chars().filter(value -> value == '\n').count() + 1;
+            int endColumn = matcher.end() - source.lastIndexOf('\n', matcher.end() - 1);
+            return new SourceSpan(sourcePath, line, column, endLine, endColumn);
+        }
+        return null;
     }
 
     private void visitStatements(String programId, List<CobolStatement> statements, SourceSpan span,

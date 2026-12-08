@@ -43,12 +43,14 @@ final class DomainRelationFactExtractor {
         });
         List<Candidate> candidates = new ArrayList<>();
         Set<String> seenPairs = new HashSet<>();
+        Map<String, List<Path>> copybookIndex = copybookIndex(root);
         for (SemanticProgram program : programs) {
             Path analyzedFile = root.resolve(program.sourceProvenance().sourcePath()).normalize();
             if (!analyzedFile.startsWith(root) || !Files.isRegularFile(analyzedFile)
                     || !analyzedFile.toRealPath().startsWith(root.toRealPath())
                     || !sha256(Files.readAllBytes(analyzedFile)).equals(program.sourceProvenance().contentSha256()))
                 throw new IOException("COBOL source changed after semantic analysis");
+            List<SourceSpan> copybooks = copybookDependencies(root, program.sourceProvenance().sourcePath(), copybookIndex);
             Map<String, SemanticProgram.SemanticType> types = new HashMap<>();
             program.types().forEach(type -> types.put(type.header().id(), type));
             List<FileSource> files = new ArrayList<>();
@@ -67,7 +69,8 @@ final class DomainRelationFactExtractor {
                             .filter(type -> type.symbol().equalsIgnoreCase(key)).toList();
                     if (keyTypes.size() == 1) fields.add(keyTypes.get(0));
                 }
-                files.add(new FileSource(io, node.id(), fields, key));
+                files.add(new FileSource(io, node.id(), fields, key,
+                        fdSpan(root, program.sourceProvenance().sourcePath(), io.resourceReference().orElseThrow())));
             }
             for (FileSource from : files) for (FileSource to : files) {
                 if (from == to || from.nodeId.equals(to.nodeId) || to.key.isBlank()
@@ -86,19 +89,29 @@ final class DomainRelationFactExtractor {
                     dependencyFiles.merge(location.path(), location,
                             (left, right) -> left.startLine() <= right.startLine() ? left : right);
                 });
-                dependencyFiles.remove(span(root, from.io.header().sourceSpan()).path());
-                dependencyFiles.remove(span(root, to.io.header().sourceSpan()).path());
+                path.forEach(flow -> {
+                    for (String typeId : List.of(flow.sourceId, flow.targetId)) {
+                        SemanticProgram.SemanticType type = types.get(typeId);
+                        SourceSpan location = span(root, type.header().sourceSpan());
+                        dependencyFiles.merge(location.path(), location,
+                                (left, right) -> left.startLine() <= right.startLine() ? left : right);
+                    }
+                });
+                for (SourceSpan copybook : copybooks)
+                    dependencyFiles.putIfAbsent(copybook.path(), copybook);
+                dependencyFiles.remove(from.span.path());
+                dependencyFiles.remove(to.span.path());
                 List<SourceSpan> dependencies = List.copyOf(dependencyFiles.values());
                 List<SourceSpan> spans = new ArrayList<>(dependencies);
-                spans.add(span(root, from.io.header().sourceSpan()));
-                spans.add(span(root, to.io.header().sourceSpan()));
+                spans.add(from.span);
+                spans.add(to.span);
                 path.forEach(flow -> spans.add(span(root, flow.flow.header().sourceSpan())));
                 String fingerprint = fingerprint(root, spans);
                 DomainRelationEvidence evidence = new DomainRelationEvidence(fingerprint,
                         List.of(new FileFact(0, from.io.resourceReference().orElseThrow(), from.nodeId,
-                                        span(root, from.io.header().sourceSpan())),
+                                        from.span),
                                 new FileFact(1, to.io.resourceReference().orElseThrow(), to.nodeId,
-                                        span(root, to.io.header().sourceSpan()))),
+                                        to.span)),
                         java.util.stream.IntStream.range(0, path.size()).mapToObj(index -> {
                             Flow flow = path.get(index);
                             return new MoveFact(index + 2, flow.source, flow.target,
@@ -186,6 +199,67 @@ final class DomainRelationFactExtractor {
         return new SourceSpan(path.toString().replace('\\', '/'), source.startLine(), source.endLine());
     }
 
+    private SourceSpan fdSpan(Path root, String programPath, String fd) throws IOException {
+        Path source = root.resolve(programPath).normalize();
+        java.util.regex.Pattern declaration = java.util.regex.Pattern.compile(
+                "(?i)^\\s*FD\\s+" + java.util.regex.Pattern.quote(fd) + "\\b");
+        List<String> lines = Files.readAllLines(source, StandardCharsets.UTF_8);
+        int found = -1;
+        for (int index = 0; index < lines.size(); index++) {
+            String line = lines.get(index);
+            if (line.length() > 6 && (line.charAt(6) == '*' || line.charAt(6) == '/')) continue;
+            if (!declaration.matcher(line).find()) continue;
+            if (found >= 0) throw new IOException("Ambiguous FD declaration");
+            found = index + 1;
+        }
+        if (found < 0) throw new IOException("FD declaration missing from COBOL source");
+        return new SourceSpan(programPath, found, found);
+    }
+
+    private Map<String, List<Path>> copybookIndex(Path root) throws IOException {
+        Map<String, List<Path>> byName = new HashMap<>();
+        try (var paths = Files.walk(root, 16)) {
+            for (Path path : paths.filter(Files::isRegularFile).toList()) {
+                String filename = path.getFileName().toString();
+                if (!filename.toLowerCase(Locale.ROOT).endsWith(".cpy")) continue;
+                String name = filename.substring(0, filename.length() - 4).toUpperCase(Locale.ROOT);
+                byName.computeIfAbsent(name, ignored -> new ArrayList<>()).add(path);
+            }
+        }
+        return byName;
+    }
+
+    private List<SourceSpan> copybookDependencies(Path root, String programPath,
+                                                   Map<String, List<Path>> byName) throws IOException {
+        Map<String, SourceSpan> found = new LinkedHashMap<>();
+        collectCopybooks(root, root.resolve(programPath), byName, found, new HashSet<>(), 0);
+        return List.copyOf(found.values());
+    }
+
+    private void collectCopybooks(Path root, Path source, Map<String, List<Path>> byName,
+                                  Map<String, SourceSpan> found, Set<Path> visited, int depth) throws IOException {
+        if (depth > 8) throw new IOException("Copybook expansion is too deep");
+        Path realRoot = root.toRealPath();
+        if (!source.normalize().startsWith(root) || !Files.isRegularFile(source)
+                || !source.toRealPath().startsWith(realRoot)) throw new IOException("Copybook outside project");
+        if (!visited.add(source.toRealPath())) return;
+        java.util.regex.Pattern copy = java.util.regex.Pattern.compile("(?i)\\bCOPY\\s+['\"]?([A-Z0-9-]+)");
+        StringBuilder activeSource = new StringBuilder();
+        for (String line : Files.readAllLines(source, StandardCharsets.UTF_8)) {
+            if (line.length() > 6 && (line.charAt(6) == '*' || line.charAt(6) == '/')) continue;
+            activeSource.append(line.split("\\*>", 2)[0]).append('\n');
+        }
+        var matcher = copy.matcher(activeSource);
+        while (matcher.find()) {
+                List<Path> matches = byName.getOrDefault(matcher.group(1).toUpperCase(Locale.ROOT), List.of());
+                if (matches.size() != 1) throw new IOException("Copybook is missing or ambiguous");
+                Path selected = matches.get(0);
+                String relative = root.relativize(selected).toString().replace('\\', '/');
+                found.putIfAbsent(relative, new SourceSpan(relative, 1, 1));
+                collectCopybooks(root, selected, byName, found, visited, depth + 1);
+        }
+    }
+
     private String fingerprint(Path root, List<SourceSpan> spans) throws IOException {
         Path realRoot = root.toRealPath();
         StringBuilder content = new StringBuilder();
@@ -205,7 +279,7 @@ final class DomainRelationFactExtractor {
 
     record Candidate(JsonNode input, DomainRelationEvidence evidence, String pair) { }
     private record FileSource(SemanticProgram.IoOperation io, String nodeId,
-                              List<SemanticProgram.SemanticType> fields, String key) { }
+                              List<SemanticProgram.SemanticType> fields, String key, SourceSpan span) { }
     private record Flow(String sourceId, String targetId, String source, String target,
                         SemanticProgram.FieldFlow flow) { }
 }
