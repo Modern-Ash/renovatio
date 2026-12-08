@@ -11,7 +11,7 @@ The production entry point `adaptCommitted` accepts only a valid-hash, committed
 ## Acceptance rules
 
 - Every output entity maps to one supplied FD; all its fields belong to that FD.
-- `evidenceField` is a field of exactly one source FD and cannot be a target-only key.
+- `evidenceField` is a field of exactly one source FD and cannot be a target-only key. The destination record key must also belong to exactly one FD; an unqualified MOVE cannot disambiguate two files declaring the same key name.
 - A directed chain of supplied MOVE facts must lead from that field to the destination FD's declared record key. The chosen shortest chain supplies source locations for review.
 - Same-node, reverse-without-flow, duplicate directed-pair, invented field, missing coordinate and malformed-schema cases cannot produce an accepted candidate. The batch is rejected if any relation fails validation.
 - A pair already present in the deterministic Domain Model is omitted to avoid duplicate work.

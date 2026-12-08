@@ -66,7 +66,7 @@ public final class DomainRelationSuggestionAdapter {
         Map<Integer, MoveFact> moves = bindMoves(facts, evidence);
         Map<String, FileFact> entities = bindEntities(output.path("entities"), facts, files);
         List<Proposal> proposals = new ArrayList<>();
-        Set<String> seenPairs = new HashSet<>(existingDirectedPairs);
+        Set<String> outputPairs = new HashSet<>();
         for (JsonNode relation : output.path("relations")) {
             FileFact from = entities.get(relation.path("fromEntity").asText());
             FileFact to = entities.get(relation.path("toEntity").asText());
@@ -77,11 +77,13 @@ public final class DomainRelationSuggestionAdapter {
             if (!contains(fromInput.path("fields"), field) || !uniqueOwner(facts, field, from.factIndex()))
                 throw rejected();
             String targetKey = toInput.path("recordKey").asText();
-            if (targetKey.isBlank() || !contains(toInput.path("fields"), targetKey)) throw rejected();
+            if (targetKey.isBlank() || !contains(toInput.path("fields"), targetKey)
+                    || !uniqueOwner(facts, targetKey, to.factIndex())) throw rejected();
             List<MoveFact> path = path(field, targetKey, moves.values());
             if (path.isEmpty()) throw rejected();
             String pair = from.nodeId() + "->" + to.nodeId();
-            if (!seenPairs.add(pair)) continue;
+            if (!outputPairs.add(pair)) throw rejected();
+            if (existingDirectedPairs.contains(pair)) continue;
             List<SourceSpan> spans = new ArrayList<>();
             spans.add(from.span());
             spans.add(to.span());

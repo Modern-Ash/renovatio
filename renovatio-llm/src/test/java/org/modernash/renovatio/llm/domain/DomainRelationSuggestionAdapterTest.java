@@ -77,6 +77,30 @@ class DomainRelationSuggestionAdapterTest {
     }
 
     @Test
+    void duplicateModelOutputPairRejectsWholeBatch() throws Exception {
+        var duplicated = (com.fasterxml.jackson.databind.node.ObjectNode) output("CARD-XREF", "ACCOUNT", "XREF-ACCT-ID");
+        duplicated.withArray("relations").add(duplicated.withArray("relations").get(0).deepCopy());
+        assertThrows(OutputValidationException.class, () -> adapter.adapt(prepared(), duplicated,
+                evidence(), "revision", Set.of()));
+    }
+
+    @Test
+    void sharedDestinationKeyCannotIdentifyOneTargetFile() throws Exception {
+        var input = (com.fasterxml.jackson.databind.node.ObjectNode) prepared().request().input().deepCopy();
+        input.withArray("facts").add(JSON.readTree("""
+                {"fd":"OTHER-ACCOUNT-FILE","assignTo":"OTHERACCT","recordKey":"FD-ACCT-ID","fields":["FD-ACCT-ID"]}
+                """));
+        PreparedEnrichment ambiguous = runtime.prepare(DomainRelationSuggestionAdapter.PROMPT_ID,
+                input, "ollama", "xmainframe-7b:q4_k_m");
+        var coordinates = new DomainRelationEvidence(SOURCE_HASH,
+                List.of(evidence().files().get(0), evidence().files().get(1),
+                        new FileFact(4, "OTHER-ACCOUNT-FILE", "other-node", new SourceSpan("src/CBTRN01C.cbl", 60, 62))),
+                evidence().moves());
+        assertThrows(OutputValidationException.class, () -> adapter.adapt(ambiguous,
+                output("CARD-XREF", "ACCOUNT", "XREF-ACCT-ID"), coordinates, "revision", Set.of()));
+    }
+
+    @Test
     void malformedSchemaCannotProduceProposal() throws Exception {
         assertThrows(OutputValidationException.class, () -> adapter.adapt(prepared(), JSON.readTree("{\"relations\":[]}"),
                 evidence(), "revision", Set.of()));
