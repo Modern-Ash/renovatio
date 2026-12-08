@@ -49,6 +49,7 @@ public class JobService {
     private final DecisionLayerService decisionLayerService;
     private final DataAccessService dataAccessService;
     private final WorkbenchDomainModelService domainModelService;
+    private final DomainRelationSuggestionProducer relationSuggestionProducer;
     private final SemanticDomainProjector domainProjector = new SemanticDomainProjector();
 
     public JobService(JobRepository jobRepo,
@@ -60,6 +61,7 @@ public class JobService {
                       DecisionLayerService decisionLayerService,
                       DataAccessService dataAccessService,
                       WorkbenchDomainModelService domainModelService,
+                      DomainRelationSuggestionProducer relationSuggestionProducer,
                       @org.springframework.beans.factory.annotation.Qualifier("jobExecutor") Executor jobExecutor) {
         this.jobRepo = jobRepo;
         this.eventCollector = eventCollector;
@@ -70,6 +72,7 @@ public class JobService {
         this.decisionLayerService = decisionLayerService;
         this.dataAccessService = dataAccessService;
         this.domainModelService = domainModelService;
+        this.relationSuggestionProducer = relationSuggestionProducer;
         this.jobExecutor = jobExecutor;
     }
 
@@ -235,6 +238,8 @@ public class JobService {
         DecisionLayerService.AnalysisDecisionSummary decisionSummary =
                 decisionLayerService.upsertAnalysis(entity.getProjectId(), semanticIrHash);
 
+        Map<String, String> relationSourceSnapshot = relationSuggestionProducer.snapshotSources(
+                entity.getProjectId(), workspaceRoot);
         List<org.modernash.renovatio.semantic.ir.SemanticProgram> semanticPrograms;
         try {
             semanticPrograms = cobolLanguageProvider.semanticPrograms(query, workspace);
@@ -246,6 +251,16 @@ public class JobService {
                 dataAccessService.classifyFromPrograms(semanticPrograms,
                         decisionLayerService.effective(entity.getProjectId()));
         WorkbenchDomainModelDtoSeed domainSeed = seedDomainModel(entity.getProjectId(), semanticPrograms);
+        List<org.modernash.renovatio.semantic.ir.SemanticProgram> relationPrograms = semanticPrograms;
+        if (relationSuggestionProducer.isEnabledFor(entity.getProjectId())) {
+            try {
+                relationPrograms = cobolLanguageProvider.relationSuggestionPrograms(query, workspace);
+            } catch (Exception exception) {
+                throw new IllegalStateException("Failed to project COBOL relation evidence", exception);
+            }
+        }
+        DomainRelationSuggestionProducer.Summary relationSuggestions = relationSuggestionProducer.produce(
+                entity.getProjectId(), workspaceRoot, relationPrograms, relationSourceSnapshot);
 
         Map<String, Object> response = new java.util.LinkedHashMap<>();
         response.put("status", "completed");
@@ -265,6 +280,8 @@ public class JobService {
                 "nodes", domainSeed.nodes(),
                 "relations", domainSeed.relations()
         ));
+        response.put("relationSuggestions", Map.of("queued", relationSuggestions.queued(),
+                "diagnostics", relationSuggestions.diagnostics()));
         response.put(
                 "message",
                 String.format(

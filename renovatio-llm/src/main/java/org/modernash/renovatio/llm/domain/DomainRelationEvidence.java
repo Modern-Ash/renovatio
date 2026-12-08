@@ -5,12 +5,18 @@ import java.util.List;
 import java.util.Objects;
 
 /** Parser-owned coordinates accompanying a COBOL entity/relation prompt. */
-public record DomainRelationEvidence(String sourceHash, List<FileFact> files, List<MoveFact> moves) {
+public record DomainRelationEvidence(String sourceHash, List<FileFact> files, List<MoveFact> moves,
+                                     List<SourceSpan> dependencies) {
+    public DomainRelationEvidence(String sourceHash, List<FileFact> files, List<MoveFact> moves) {
+        this(sourceHash, files, moves, List.of());
+    }
+
     public DomainRelationEvidence {
         if (sourceHash == null || !sourceHash.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("sourceHash must be lowercase SHA-256");
         files = List.copyOf(Objects.requireNonNull(files, "files"));
         moves = List.copyOf(Objects.requireNonNull(moves, "moves"));
+        dependencies = List.copyOf(Objects.requireNonNull(dependencies, "dependencies"));
     }
 
     public record SourceSpan(String path, int startLine, int endLine) {

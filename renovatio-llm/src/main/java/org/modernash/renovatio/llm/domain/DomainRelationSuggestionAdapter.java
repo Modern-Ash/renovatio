@@ -88,6 +88,7 @@ public final class DomainRelationSuggestionAdapter {
             spans.add(from.span());
             spans.add(to.span());
             path.forEach(move -> spans.add(move.span()));
+            spans.addAll(evidence.dependencies());
             String id = "suggestion:relation:" + sha256(evidence.sourceHash() + "\n" + pair + "\n" + field).substring(0, 24);
             proposals.add(new Proposal(id, from.nodeId(), to.nodeId(), field,
                     relation.path("cardinality").asText(""), relation.path("confidence").asDouble(),

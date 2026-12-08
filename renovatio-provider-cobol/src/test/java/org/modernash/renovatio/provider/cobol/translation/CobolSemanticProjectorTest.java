@@ -110,6 +110,16 @@ class CobolSemanticProjectorTest {
                         && effect.description().equals("WRITE TARGET")));
         assertTrue(program.unclassifiedDataAccesses().stream().anyMatch(access ->
                 access.subject().equals("UNKNOWN-VALUE") && access.observedOperation().equals("READ")));
+        assertTrue(program.fieldFlows().isEmpty());
+        var relationProgram = projector.projectForRelationSuggestions(model, "access.cob", source.getBytes(),
+                Optional.empty(), Optional.empty());
+        assertEquals(1, relationProgram.fieldFlows().size());
+        var flow = relationProgram.fieldFlows().get(0);
+        assertEquals(9, flow.header().sourceSpan().startLine());
+        assertEquals("SOURCE", program.types().stream().filter(type -> type.header().id().equals(flow.sourceTypeId()))
+                .findFirst().orElseThrow().symbol());
+        assertEquals("TARGET", program.types().stream().filter(type -> type.header().id().equals(flow.targetTypeId()))
+                .findFirst().orElseThrow().symbol());
     }
 
     @Test
