@@ -2335,6 +2335,7 @@ export class RenovatioShellWidget extends ReactWidget {
                 const inventoryEntries = Object.entries(inventory);
                 const inventoryTotal = inventoryEntries.reduce((total, [, count]) => total + Number(count), 0);
                 const lastJob = this.analysisJob;
+                const relationRun = (lastJob?.result as { relationSuggestions?: { queued: number; diagnostics: string[] } } | undefined)?.relationSuggestions;
                 const jobDone = lastJob && ['COMPLETED', 'FAILED', 'CANCELLED'].includes(lastJob.status.toUpperCase());
                 return <section className='renovatio-asset-editor renovatio-analysis-panel' aria-label='Analysis inventory'>
                     <div className='renovatio-analysis-header'>
@@ -2348,6 +2349,12 @@ export class RenovatioShellWidget extends ReactWidget {
                         {lastJob && <div><dt>Last run</dt><dd>{lastJob.status} · {Math.round((lastJob.progress ?? 0) * 100)}%</dd></div>}
                     </dl>
                     {this.analysisNotice && <p role='status'>{this.analysisNotice}</p>}
+                    {relationRun && <section aria-label='Relation suggestion diagnostics'>
+                        <h3>Relation suggestions</h3>
+                        <p>{relationRun.queued} proposal(s) queued for Domain review.</p>
+                        {relationRun.diagnostics.length > 0 && <ul>{relationRun.diagnostics.map((diagnostic, index) => <li key={`${diagnostic}:${index}`}>{diagnostic}</li>)}</ul>}
+                        {relationRun.queued > 0 && <button type='button' onClick={() => this.activateArea('domain')}>Review in Domain</button>}
+                    </section>}
                     {this.analysisState === 'ready' && <div className='renovatio-analysis-results'>
                         {inventoryEntries.length ? <dl>{inventoryEntries.map(([category, count]) => <div key={category}><dt>{category}: </dt><dd>{count}</dd></div>)}</dl> : <p>No inventory categories were returned.</p>}
                         <p>{this.analysis?.runs.length ? `Persisted runs: ${this.analysis.runs.map(run => run.runId).join(', ')}` : 'No persisted runs for this project yet.'}</p>
