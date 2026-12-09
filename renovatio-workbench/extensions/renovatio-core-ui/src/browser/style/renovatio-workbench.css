@@ -653,6 +653,42 @@
     margin-top: 8px;
 }
 
+.renovatio-domain-diagram .renovatio-domain-add {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+}
+
+.renovatio-domain-diagram .renovatio-domain-add button {
+    flex: 0 0 auto;
+}
+
+.renovatio-domain-diagram .renovatio-domain-add label,
+.renovatio-domain-diagram .renovatio-domain-add span {
+    flex: 1 1 100%;
+}
+
+.renovatio-domain-diagram .renovatio-domain-add label {
+    display: grid;
+    gap: 4px;
+}
+
+.renovatio-domain-diagram .renovatio-domain-add input {
+    min-width: 0;
+    width: 100%;
+}
+
+.renovatio-domain-pagination {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: 8px;
+}
+
+.renovatio-domain-pagination button {
+    width: auto;
+}
+
 /* Issue #265: diagram view mode replaces the catalog column. */
 .renovatio-domain-diagram {
     background: rgba(4, 13, 15, 0.7);

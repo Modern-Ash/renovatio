@@ -337,7 +337,8 @@ test('renders the DomainModel as a UML class diagram alongside the original list
     assert.match(shell, /renderDomainCatalog/);
     assert.match(shell, /<DiagramCanvas/);
     assert.match(shell, /nodeTypes=\{\{ domainClass: DomainClassNode \}\}/);
-    assert.match(shell, /domainModelToDiagram\(draft, this\.domainLayoutHints, this\.domain\?\.suggestions \?\? \[\], this\.domain\?\.relationSuggestions \?\? \[\]\)/);
+    assert.match(shell, /domainDiagramViewport\(draft, this\.selectedDomainId, this\.selectedDomainType, this\.domainFilter, suggestionIds\)/);
+    assert.match(shell, /domainModelToDiagram\(viewport, this\.domainLayoutHints, this\.domain\?\.suggestions \?\? \[\], this\.domain\?\.relationSuggestions \?\? \[\]\)/);
     assert.match(styles, /renovatio-domain-diagram\b/);
     assert.match(styles, /renovatio-domain-class-node/);
 });

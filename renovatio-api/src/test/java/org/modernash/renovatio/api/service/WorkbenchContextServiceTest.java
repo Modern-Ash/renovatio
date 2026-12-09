@@ -23,6 +23,18 @@ class WorkbenchContextServiceTest {
     }
 
     @Test
+    void acceptsEveryStudioNavigationArea() {
+        ProjectRepository repository = mock(ProjectRepository.class);
+        ProjectEntity project = new ProjectEntity(); project.setId("p1");
+        when(repository.findById("p1")).thenReturn(Optional.of(project));
+        WorkbenchContextService service = new WorkbenchContextService(repository);
+        for (String area : new String[] {"shadow", "changes"}) {
+            assertEquals(area, service.save("p1", new WorkbenchContextDto(area, "LICENSE")).activeArea());
+            assertEquals(area, service.read("p1").activeArea());
+        }
+    }
+
+    @Test
     void dropsMalformedStoredValuesOnRead() {
         ProjectRepository repository = mock(ProjectRepository.class);
         ProjectEntity project = new ProjectEntity(); project.setId("p1"); project.setWorkbenchActiveArea("project"); project.setWorkbenchSelectedAssetId("../secret");
