@@ -182,6 +182,21 @@
     gap: 8px;
 }
 
+.renovatio-shell-recovery {
+    border-left: 3px solid var(--renovatio-hazard);
+    color: var(--renovatio-ink);
+    padding: 10px 14px;
+}
+
+.renovatio-shell-recovery button {
+    background: transparent;
+    border: 0;
+    color: var(--renovatio-accent);
+    cursor: pointer;
+    font: inherit;
+    text-decoration: underline;
+}
+
 .renovatio-dashboard-link {
     align-self: start;
     border: 1px solid var(--renovatio-accent);

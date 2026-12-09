@@ -73,5 +73,10 @@ class WorkbenchProjectsApiTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://127.0.0.1:3000"))
                 .andExpect(jsonPath("$.id").value(jobId));
+
+        mvc.perform(get("/api/workbench/projects/{projectId}/jobs", projectId)
+                        .header(HttpHeaders.ORIGIN, "http://127.0.0.1:3000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(jobId));
     }
 }
