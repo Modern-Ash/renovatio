@@ -6,6 +6,7 @@ import { DiagramCanvas, type DiagramEdgeVM, type DiagramEvent } from '@renovatio
 import type { CSSProperties } from 'react';
 import { architectureToDiagram } from './architecture-diagram-mapper';
 import { domainModelToDiagram } from './domain-diagram-mapper';
+import { domainDiagramViewport, DOMAIN_CATALOG_PAGE_SIZE } from './domain-viewport';
 import { ArchitectureNode } from './architecture-node';
 import { DomainClassNode } from './domain-class-node';
 import { DomainErNode } from './domain-er-node';
@@ -196,6 +197,8 @@ export class RenovatioShellWidget extends ReactWidget {
     protected selectedDomainType: DomainItemType = 'node';
     protected selectedDomainId: string | null = null;
     protected domainFilter = '';
+    protected domainCatalogPage = 0;
+    protected domainDiagnosticPage = 0;
     /** 'diagram' shows the DiagramCanvas (UML class boxes); 'list' keeps the
      * original catalog/form editor from issue #179. See issue #265. */
     protected domainViewMode: 'diagram' | 'der' | 'list' = 'diagram';
@@ -1713,23 +1716,31 @@ export class RenovatioShellWidget extends ReactWidget {
         const nodes = draft.nodes.filter(node => matches(`${node.id} ${node.kind} ${node.name}`));
         const relations = draft.relations.filter(relation => matches(`${relation.id} ${relation.kind} ${relation.fromId} ${relation.toId}`));
         const invariants = draft.invariants.filter(invariant => matches(`${invariant.id} ${invariant.subjectId} ${invariant.expression}`));
+        const pageCount = Math.max(1, Math.ceil(Math.max(nodes.length, relations.length, invariants.length) / DOMAIN_CATALOG_PAGE_SIZE));
+        const page = Math.min(this.domainCatalogPage, pageCount - 1);
+        const start = page * DOMAIN_CATALOG_PAGE_SIZE;
         return <aside className='renovatio-domain-catalog' aria-label='Domain elements'>
             <label>Filter model
-                <input type='search' value={this.domainFilter} onChange={event => { this.domainFilter = event.target.value; this.update(); }} />
+                <input type='search' value={this.domainFilter} onChange={event => { this.domainFilter = event.target.value; this.domainCatalogPage = 0; this.update(); }} />
             </label>
+            <div className='renovatio-domain-pagination' aria-label='Domain catalog pages'>
+                <span>Page {page + 1} of {pageCount}</span>
+                <button type='button' disabled={page === 0} onClick={() => { this.domainCatalogPage = page - 1; this.update(); }}>Previous</button>
+                <button type='button' disabled={page + 1 >= pageCount} onClick={() => { this.domainCatalogPage = page + 1; this.update(); }}>Next</button>
+            </div>
             <div className='renovatio-domain-add' role='group' aria-label='Add model element'>
                 <button type='button' onClick={() => this.addDomainItem('node')}>+ Element</button>
                 <button type='button' onClick={() => this.addDomainItem('relation')}>+ Relation</button>
                 <button type='button' onClick={() => this.addDomainItem('invariant')}>+ Invariant</button>
             </div>
             <section><h3>Elements <span>{nodes.length}</span></h3><ul>
-                {nodes.map(node => <li key={node.id}><button type='button' aria-current={this.selectedDomainType === 'node' && this.selectedDomainId === node.id ? 'true' : undefined} onClick={() => this.selectDomainItem('node', node.id)}><span>{node.kind}</span>{node.name}<small>{node.id}</small></button></li>)}
+                {nodes.slice(start, start + DOMAIN_CATALOG_PAGE_SIZE).map(node => <li key={node.id}><button type='button' aria-current={this.selectedDomainType === 'node' && this.selectedDomainId === node.id ? 'true' : undefined} onClick={() => this.selectDomainItem('node', node.id)}><span>{node.kind}</span>{node.name}<small>{node.id}</small></button></li>)}
             </ul></section>
             <section><h3>Relations <span>{relations.length}</span></h3><ul>
-                {relations.map(relation => <li key={relation.id}><button type='button' aria-current={this.selectedDomainType === 'relation' && this.selectedDomainId === relation.id ? 'true' : undefined} onClick={() => this.selectDomainItem('relation', relation.id)}><span>{relation.kind}</span>{relation.fromId} → {relation.toId}<small>{relation.id}</small></button></li>)}
+                {relations.slice(start, start + DOMAIN_CATALOG_PAGE_SIZE).map(relation => <li key={relation.id}><button type='button' aria-current={this.selectedDomainType === 'relation' && this.selectedDomainId === relation.id ? 'true' : undefined} onClick={() => this.selectDomainItem('relation', relation.id)}><span>{relation.kind}</span>{relation.fromId} → {relation.toId}<small>{relation.id}</small></button></li>)}
             </ul></section>
             <section><h3>Invariants <span>{invariants.length}</span></h3><ul>
-                {invariants.map(invariant => <li key={invariant.id}><button type='button' aria-current={this.selectedDomainType === 'invariant' && this.selectedDomainId === invariant.id ? 'true' : undefined} onClick={() => this.selectDomainItem('invariant', invariant.id)}><span>RULE</span>{invariant.expression}<small>{invariant.id}</small></button></li>)}
+                {invariants.slice(start, start + DOMAIN_CATALOG_PAGE_SIZE).map(invariant => <li key={invariant.id}><button type='button' aria-current={this.selectedDomainType === 'invariant' && this.selectedDomainId === invariant.id ? 'true' : undefined} onClick={() => this.selectDomainItem('invariant', invariant.id)}><span>RULE</span>{invariant.expression}<small>{invariant.id}</small></button></li>)}
             </ul></section>
             {!nodes.length && !relations.length && !invariants.length && <p className='renovatio-domain-empty'>No matching domain elements.</p>}
         </aside>;
@@ -1738,7 +1749,16 @@ export class RenovatioShellWidget extends ReactWidget {
     /** Shared by both diagram surfaces (UML #265 and DER #266): applies the
      * "Suggestions only" filter so it behaves identically in either mode. */
     protected domainVisibleDiagramModel(draft: DomainModel): ReturnType<typeof domainModelToDiagram> {
-        const model = domainModelToDiagram(draft, this.domainLayoutHints, this.domain?.suggestions ?? [], this.domain?.relationSuggestions ?? []);
+        const suggestionIds = new Set<string>();
+        if (this.domainSuggestionsOnly) {
+            for (const suggestion of this.domain?.suggestions ?? []) if (suggestion.targetType === 'node' && suggestion.status === 'pending') suggestionIds.add(suggestion.targetId);
+            for (const suggestion of this.domain?.relationSuggestions ?? []) if (suggestion.status === 'pending') {
+                suggestionIds.add(suggestion.fromNodeId);
+                suggestionIds.add(suggestion.toNodeId);
+            }
+        }
+        const viewport = domainDiagramViewport(draft, this.selectedDomainId, this.selectedDomainType, this.domainFilter, suggestionIds);
+        const model = domainModelToDiagram(viewport, this.domainLayoutHints, this.domain?.suggestions ?? [], this.domain?.relationSuggestions ?? []);
         if (!this.domainSuggestionsOnly) return model;
         const nodes = model.nodes.filter(node => Number(node.data?.pendingSuggestionCount ?? 0) > 0);
         const ids = new Set(nodes.map(node => node.id));
@@ -1749,6 +1769,9 @@ export class RenovatioShellWidget extends ReactWidget {
         return <div className='renovatio-domain-add' role='group' aria-label='Add model element'>
             <button type='button' onClick={() => this.addDomainItem('node')}>+ Element</button>
             <button type='button' aria-pressed={this.domainSuggestionsOnly} onClick={() => { this.domainSuggestionsOnly = !this.domainSuggestionsOnly; this.update(); }}>Suggestions</button>
+            <label>Find element<input type='search' value={this.domainFilter} onChange={event => { this.domainFilter = event.target.value; this.domainCatalogPage = 0; this.update(); }} /></label>
+            {this.domainDraft && (this.domainDraft.nodes.length > 80 || this.domainDraft.relations.length > 160) &&
+                <span>Focused view of {this.domainDraft.nodes.length} elements and {this.domainDraft.relations.length} relations. Search or select an element to change focus.</span>}
         </div>;
     }
 
@@ -1856,6 +1879,8 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected renderDomainInspector(draftDiagnostics: DomainDiagnostic[], selectedEvidence: DomainEvidence[]): React.ReactNode {
+        const diagnosticPageCount = Math.max(1, Math.ceil(draftDiagnostics.length / DOMAIN_CATALOG_PAGE_SIZE));
+        const diagnosticPage = Math.min(this.domainDiagnosticPage, diagnosticPageCount - 1);
         return <aside className='renovatio-domain-inspector' aria-label='Domain provenance and history'>
             <section><span className='renovatio-coordinate'>PROVENANCE</span><h3>Source evidence</h3>
                 {selectedEvidence.length ? <ul>{selectedEvidence.map((evidence, index) => {
@@ -1865,7 +1890,14 @@ export class RenovatioShellWidget extends ReactWidget {
                 })}</ul> : <p>No source evidence recorded for this selection.</p>}
             </section>
             <section><span className='renovatio-coordinate'>VALIDATION</span><h3>Diagnostics</h3>
-                {draftDiagnostics.length ? <ul>{draftDiagnostics.map((diagnostic, index) => <li key={`${diagnostic.code}:${diagnostic.targetId}:${index}`} className={`severity-${diagnostic.severity}`}><strong>{diagnostic.code}</strong><span>{diagnostic.targetId}</span><p>{diagnostic.message}</p></li>)}</ul> : <p>No draft diagnostics.</p>}
+                {draftDiagnostics.length ? <>
+                    <div className='renovatio-domain-pagination' aria-label='Domain diagnostic pages'>
+                        <span>{draftDiagnostics.length} diagnostics · Page {diagnosticPage + 1} of {diagnosticPageCount}</span>
+                        <button type='button' disabled={diagnosticPage === 0} onClick={() => { this.domainDiagnosticPage = diagnosticPage - 1; this.update(); }}>Previous</button>
+                        <button type='button' disabled={diagnosticPage + 1 >= diagnosticPageCount} onClick={() => { this.domainDiagnosticPage = diagnosticPage + 1; this.update(); }}>Next</button>
+                    </div>
+                    <ul>{draftDiagnostics.slice(diagnosticPage * DOMAIN_CATALOG_PAGE_SIZE, (diagnosticPage + 1) * DOMAIN_CATALOG_PAGE_SIZE).map((diagnostic, index) => <li key={`${diagnostic.code}:${diagnostic.targetId}:${index}`} className={`severity-${diagnostic.severity}`}><strong>{diagnostic.code}</strong><span>{diagnostic.targetId}</span><p>{diagnostic.message}</p></li>)}</ul>
+                </> : <p>No draft diagnostics.</p>}
             </section>
             <section><span className='renovatio-coordinate'>LLM REVIEW</span><h3>Suggestion queue</h3>
                 <div className='renovatio-llm-selected'>
