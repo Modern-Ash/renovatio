@@ -72,7 +72,6 @@ public class WorkbenchArchitectureCanvasService {
         this.json = json;
     }
 
-    @Transactional(readOnly = true)
     public WorkbenchArchitectureCanvasDto read(String projectId) {
         requireProject(projectId);
         ProjectArchitectureProfileVersionEntity latest = latest(projectId);
