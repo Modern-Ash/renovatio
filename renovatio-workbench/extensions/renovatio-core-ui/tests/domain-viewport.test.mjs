@@ -1,9 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { domainDiagramViewport, DOMAIN_DIAGRAM_NODE_LIMIT, DOMAIN_DIAGRAM_EDGE_LIMIT } = require('../lib/browser/domain-viewport.js');
+const { Module } = require('node:module');
+const ts = require('typescript');
+const sourcePath = fileURLToPath(new URL('../src/browser/domain-viewport.ts', import.meta.url));
+const compiled = ts.transpileModule(readFileSync(sourcePath, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+const sourceModule = new Module(sourcePath);
+sourceModule.filename = sourcePath;
+sourceModule.paths = Module._nodeModulePaths(fileURLToPath(new URL('../', import.meta.url)));
+sourceModule._compile(compiled, sourcePath);
+const { domainDiagramViewport, DOMAIN_DIAGRAM_NODE_LIMIT, DOMAIN_DIAGRAM_EDGE_LIMIT } = sourceModule.exports;
 
 const nodes = Array.from({ length: 12612 }, (_, index) => ({ id: `node-${index}`, name: `Node ${index}`, kind: 'ENTITY' }));
 const relations = Array.from({ length: 12611 }, (_, index) => ({ id: `relation-${index}`, fromId: `node-${index}`, toId: `node-${index + 1}`, kind: 'USES' }));
