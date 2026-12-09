@@ -151,10 +151,12 @@ export class RenovatioShellWidget extends ReactWidget {
     protected assetContentState: 'idle' | 'loading' | 'ready' | 'saving' | 'error' = 'idle';
     protected selectedProject = 'payroll-modernization';
     protected shellState: ShellState = 'loading';
+    protected shellBusy = false;
     protected analysis?: WorkbenchAnalysis;
     protected analysisState: 'idle' | 'loading' | 'ready' | 'empty' | 'error' = 'idle';
     protected analysisJob?: WorkbenchJob;
     protected analysisNotice = '';
+    protected analysisBusy = false;
     protected analysisScanRoot = '';
     protected analysisPollToken = 0;
     protected architecture?: WorkbenchArchitecture;
@@ -279,15 +281,18 @@ export class RenovatioShellWidget extends ReactWidget {
     }
 
     protected async loadProjects(): Promise<void> {
+        this.shellBusy = false;
         try {
             const response = await fetch(`${this.backendUrl}/api/workbench/projects`);
             if (response.status === 401 || response.status === 403) { this.shellState = 'permission-denied'; return; }
+            if (response.status === 503) this.shellBusy = await this.isSQLiteBusyResponse(response);
             if (!response.ok) throw new Error(`Project adapter returned ${response.status}`);
             this.projects = await response.json() as WorkbenchProject[];
             if (!this.projects.length) { this.shellState = 'empty'; return; }
             if (!this.projects.some(project => project.id === this.selectedProject)) this.selectedProject = this.projects[0].id;
             await this.loadAssets();
             await this.loadContext();
+            if (this.shellState === 'loading' || this.shellState === 'error') this.shellState = 'ready';
         } catch {
             this.shellState = 'error';
         }
@@ -332,14 +337,45 @@ export class RenovatioShellWidget extends ReactWidget {
 
     protected async loadAnalysis(): Promise<void> {
         if (!this.projects.some(project => project.id === this.selectedProject)) return;
+        const recovering = this.analysisBusy;
+        this.analysisBusy = false;
         this.analysisState = 'loading'; this.update();
         try {
             const response = await fetch(`${this.backendUrl}/api/projects/${encodeURIComponent(this.selectedProject)}/workbench/analysis`);
-            if (!response.ok) throw new Error(`Analysis adapter returned ${response.status}`);
+            if (!response.ok) {
+                this.analysisBusy = await this.isSQLiteBusyResponse(response);
+                throw new Error(`Analysis adapter returned ${response.status}`);
+            }
             this.analysis = await response.json() as WorkbenchAnalysis;
+            if (recovering) {
+                const jobsResponse = await fetch(`${this.backendUrl}/api/workbench/projects/${encodeURIComponent(this.selectedProject)}/jobs`);
+                if (!jobsResponse.ok) {
+                    this.analysisBusy = await this.isSQLiteBusyResponse(jobsResponse);
+                    throw new Error(`Analysis jobs returned ${jobsResponse.status}`);
+                }
+                const jobs = await jobsResponse.json() as WorkbenchJob[];
+                const latestAnalyze = jobs.find(job => job.operation === 'analyze');
+                if (latestAnalyze && (!this.analysisJob || this.analysisJob.id !== latestAnalyze.id)) {
+                    this.analysisJob = latestAnalyze;
+                    if (['PENDING', 'QUEUED', 'RUNNING'].includes(latestAnalyze.status.toUpperCase())) void this.pollAnalysisJob(latestAnalyze.id);
+                }
+            }
             this.analysisState = Object.keys(this.analysis.inventory).length || this.analysis.runs.length ? 'ready' : 'empty';
-        } catch { this.analysisState = 'error'; }
+            if (recovering) this.analysisNotice = 'Database available again. Analysis status was refreshed.';
+            this.analysisBusy = false;
+        } catch {
+            this.analysisState = 'error';
+            this.analysisNotice = this.analysisBusy
+                ? 'The project database is temporarily busy in another process. Release the lock, then retry loading analysis.'
+                : 'Analysis is unavailable. Check the scan root and API status.';
+        }
         this.update();
+    }
+
+    protected async isSQLiteBusyResponse(response: Response): Promise<boolean> {
+        if (response.status !== 503) return false;
+        try { return (await response.json() as { code?: string }).code === 'SQLITE_BUSY'; }
+        catch { return false; }
     }
 
     protected async loadArchitecture(): Promise<void> {
@@ -756,6 +792,7 @@ export class RenovatioShellWidget extends ReactWidget {
 
     protected async startAnalysis(): Promise<void> {
         if (!this.projects.some(project => project.id === this.selectedProject)) return;
+        if (this.analysisBusy || (this.analysisJob && ['PENDING', 'QUEUED', 'RUNNING'].includes(this.analysisJob.status.toUpperCase()))) return;
         const workspacePath = await this.resolveAnalysisScanRoot();
         if (!workspacePath) {
             this.analysisState = 'error';
@@ -765,6 +802,7 @@ export class RenovatioShellWidget extends ReactWidget {
         }
         this.analysisState = 'loading';
         this.analysisNotice = 'Starting analysis...';
+        this.analysisBusy = false;
         this.update();
         try {
             const response = await fetch(`${this.backendUrl}/api/workbench/projects/${encodeURIComponent(this.selectedProject)}/jobs`, {
@@ -772,14 +810,19 @@ export class RenovatioShellWidget extends ReactWidget {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ operation: 'analyze', params: { workspacePath } })
             });
-            if (!response.ok) throw new Error(`Analyze job returned ${response.status}`);
+            if (!response.ok) {
+                this.analysisBusy = await this.isSQLiteBusyResponse(response);
+                throw new Error(`Analyze job returned ${response.status}`);
+            }
             this.analysisJob = await response.json() as WorkbenchJob;
             this.analysisNotice = 'Analysis queued.';
             this.update();
             void this.pollAnalysisJob(this.analysisJob.id);
         } catch {
             this.analysisState = 'error';
-            this.analysisNotice = 'Analysis could not be started. Check the scan root and API status.';
+            this.analysisNotice = this.analysisBusy
+                ? 'The project database is temporarily busy in another process. Release the lock, then retry loading analysis.'
+                : 'Analysis could not be started. Check the scan root and API status.';
             this.update();
         }
     }
@@ -2372,7 +2415,7 @@ export class RenovatioShellWidget extends ReactWidget {
                 return <section className='renovatio-asset-editor renovatio-analysis-panel' aria-label='Analysis inventory'>
                     <div className='renovatio-analysis-header'>
                         <span>{this.analysisState === 'loading' ? 'ANALYSIS RUNNING' : 'ANALYSIS'}</span>
-                        <button type='button' className='is-primary' onClick={() => void this.startAnalysis()} disabled={this.analysisState === 'loading'}>
+                        <button type='button' className='is-primary' onClick={() => void this.startAnalysis()} disabled={this.analysisState === 'loading' || this.analysisBusy || !!(this.analysisJob && ['PENDING', 'QUEUED', 'RUNNING'].includes(this.analysisJob.status.toUpperCase()))}>
                             {this.analysisState === 'loading' ? 'Analyzing...' : 'Analyze'}
                         </button>
                     </div>
@@ -2381,6 +2424,7 @@ export class RenovatioShellWidget extends ReactWidget {
                         {lastJob && <div><dt>Last run</dt><dd>{lastJob.status} · {Math.round((lastJob.progress ?? 0) * 100)}%</dd></div>}
                     </dl>
                     {this.analysisNotice && <p role='status'>{this.analysisNotice}</p>}
+                    {this.analysisBusy && <button type='button' onClick={() => void this.loadAnalysis()}>Retry loading analysis</button>}
                     {relationRun && <section aria-label='Relation suggestion diagnostics'>
                         <h3>Relation suggestions</h3>
                         <p>{relationRun.queued} proposal(s) queued for Domain review.</p>
@@ -2414,6 +2458,7 @@ export class RenovatioShellWidget extends ReactWidget {
                 <p>Navigate governed modernization evidence without leaving the Theia workbench.</p>
                 <a className='renovatio-dashboard-link' href={this.dashboardUrl} target='_blank' rel='noreferrer'>Open administrative dashboard</a>
             </header>
+            {this.shellBusy && <div className='renovatio-shell-recovery' role='alert'>The project database is temporarily busy in another process. Release the lock, then <button type='button' onClick={() => void this.loadProjects().then(() => this.update())}>Retry loading projects</button>.</div>}
             <div className={showProjectExplorer ? 'renovatio-shell-grid' : 'renovatio-shell-grid is-focused-area'}>
                 <nav className='renovatio-activity-rail' aria-label='Renovatio activity areas'>
                     {AREAS.map(area => <button type='button' key={area.id} className={this.activeArea === area.id ? 'is-active' : undefined}

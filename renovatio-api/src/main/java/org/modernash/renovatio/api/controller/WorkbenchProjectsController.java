@@ -64,6 +64,14 @@ public class WorkbenchProjectsController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(job);
     }
 
+    @GetMapping("/api/workbench/projects/{projectId}/jobs")
+    public ResponseEntity<List<JobDto>> listJobs(
+            @PathVariable String projectId,
+            @RequestHeader(value = "X-Role", required = false) String role) {
+        if (!devNoAuthEnabled && !access.canView(AccessRole.fromString(role))) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return ResponseEntity.ok(jobs.listJobsForProject(projectId));
+    }
+
     @GetMapping("/api/workbench/jobs/{jobId}")
     public ResponseEntity<JobDto> getJob(
             @PathVariable String jobId,
